@@ -33,7 +33,7 @@ const { chromium } = require('playwright-core'),
     await page.locator('.primary').click()
     assert.equal(await page.locator('#help').innerText(), 'Show answer')
     await click('hint')
-    assert.equal(await page.locator('#help .motion').count(), 0)
+    assert.equal(await page.locator('#help .recall-scene').count(), 1)
     await page.keyboard.type('0')
     await page.keyboard.press('Backspace')
     for (let i = 0; i < 12; i++) await solve()

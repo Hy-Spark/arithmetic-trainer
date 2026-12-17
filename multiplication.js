@@ -1,5 +1,5 @@
 // Round, double or split a factor. Each branch keeps its value on screen
-// while a copy travels down to the next operation.
+// while the next row appears in its own space.
 ;(() => {
   function plan({ a, b, op, family }) {
     if (op !== '×' || b <= 12) return null
@@ -67,13 +67,6 @@
       move(98, 144, 98, 88, left, 'mx-product', 2.05),
       text(183, 144, sign, 'mx-in ' + signClass, 2.5),
       move(269, 144, 269, 88, right, 'mx-product', 2.85),
-      ...[
-        [98, left],
-        [269, right],
-      ].map(
-        ([x, n]) =>
-          `<g class="mx-merge" style="--dx:${180 - x}px">${text(x, 144, n, 'mx-product')}</g>`,
-      ),
       result(p.answer, 4.49),
     ].join('')
     return [

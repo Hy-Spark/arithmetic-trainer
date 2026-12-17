@@ -85,69 +85,25 @@ function answer(expression) {
 
     await page.goto(pathToFileURL(path.resolve('index.html')).href)
     await expectPhoneFit()
-    await expectStep('learn:add-bridge:0')
-    await nextStep.click()
-    await completeLesson({ firstTime: true })
-
-    await click('home')
-    await expectStep('learn:add-bridge:1')
-    await page.reload()
-    await expectStep('learn:add-bridge:1')
-
-    await click('progress')
-    page.once('dialog', (dialog) => dialog.accept())
-    await click('reset')
-    await page.reload()
-    await expectStep('learn:add-bridge:0')
-
-    await pathNav.click()
-    await expectPhoneFit()
-    assert.equal(await pathLessons.count(), 21)
-    const lessonActions = await pathLessons.evaluateAll((items) =>
-      items.map((item) => item.getAttribute('data-go')),
+    await expectStep('practice:add-facts')
+    await click('methods')
+    const methods = page.locator('.method-choice')
+    const actions = await methods.evaluateAll((items) =>
+      items.map((b) => b.dataset.go),
     )
-    assert.ok(lessonActions.every((a) => /^learn:[a-z-]+:\d+$/.test(a)))
-    assert.ok(
-      !lessonActions.some((a) =>
-        /:(add|subtract|multiply|divide)-facts:/.test(a),
-      ),
-    )
-    assert.equal(lessonActions[0], 'learn:add-bridge:0')
-    assert.equal(lessonActions[1], 'learn:add-bridge:1')
-
-    await click('home')
-    await expectStep('learn:add-bridge:0')
-    await nextStep.click()
-    const resultsPrimary = page.locator('main .primary').first()
-    for (let i = 0; i < 21; i++) {
-      await completeLesson({ firstTime: true })
-      if (i < 20) {
-        assert.equal(
-          await resultsPrimary.getAttribute('data-go'),
-          lessonActions[i + 1],
-        )
-        await resultsPrimary.click()
-      } else {
-        assert.equal(await resultsPrimary.getAttribute('data-go'), 'sprint')
-        await resultsPrimary.click()
-      }
+    assert.equal(actions.length, 21)
+    for (const action of actions) {
+      await click(action)
+      await completeLesson()
+      await click('methods')
     }
-
-    assert.equal(await page.locator('.bar b').innerText(), 'Two-minute sprint')
-    await page.keyboard.press('Escape')
-    await page.reload()
-    await expectStep('sprint')
-
-    await pathNav.click()
-    await pathLessons.first().click()
+    await click(actions[0])
     await completeLesson({ firstTime: false, missFirst: true })
     await page.reload()
-    await expectStep('sprint')
-
+    await click('methods')
+    assert.equal(await methods.filter({ hasText: 'Passed' }).count(), 21)
     assert.deepEqual(pageErrors, [])
-    console.log(
-      'Teaching-first 21-lesson path, replay, best preservation, reload and reset passed at 360px.',
-    )
+    console.log('All 21 methods teach first and retain passed checks at 360px.')
   } finally {
     await browser.close()
   }

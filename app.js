@@ -37,7 +37,7 @@ const title = (r) =>
   r.mode === 'sprint'
     ? 'Two-minute sprint'
     : r.focus
-      ? family(r.focus).name
+      ? (Lessons.levels[r.focus]?.[r.method]?.title ?? family(r.focus).name)
       : 'Mixed practice'
 const date = (time) =>
   new Date(time).toLocaleDateString(undefined, {
@@ -136,7 +136,7 @@ function choose(index) {
   page(`${homeLink()}<h1>${names[index]}</h1><p>Choose a skill to learn a method or practice 12 questions.</p>
     <div class="list">${list.map((f) => button('lesson:' + f.id, `<div><h3>${f.name}</h3><p>${recallOnly(f.id) ? 'Recall only · ' : ''}${f.example}</p></div>${arrow}`, 'choice')).join('')}</div>`)
 }
-function start(mode, focus, pinned) {
+function start(mode, focus, pinned, method) {
   const sprint = mode === 'sprint'
   run = {
     mode,
@@ -146,12 +146,19 @@ function start(mode, focus, pinned) {
     score: 0,
     interrupted: false,
   }
-  if (!sprint) run.queue = setFor(focus, mode === 'review', state, pinned)
+  if (method != null) {
+    run.method = method
+    const recent = state.history.slice(-15).flatMap((s) => s.items.map(key))
+    if (study?.id === focus && study.index === method)
+      recent.push(...[study.sample, study.guided, ...study.checks].map(key))
+    run.queue = Lessons.practice(focus, method, recent)
+  } else if (!sprint)
+    run.queue = setFor(focus, mode === 'review', state, pinned)
   page(
     `<div class="row bar">${button('exit', icon('M6 6l12 12M18 6 6 18') + ' End', 'link')}<b>${sprint ? 'Two-minute sprint' : mode === 'review' ? 'Review' : title(run)}</b><span id="count"></span></div>
   <div class="track"><div></div></div>
   <section class="arena"><div id="timer"></div><div class="sum"><label for="answer"></label><input id="answer" autocomplete="off" inputmode="numeric" type="text" maxlength="8" spellcheck="false"></div>
-  <div id="help"></div><p class="muted">Correct answers advance automatically.</p></section>`,
+  <div id="help"></div>${autoHelpEnabled() ? delayControl() : ''}<p class="muted">Correct answers advance automatically.</p></section>`,
     'play',
   )
   const input = document.querySelector('#answer')
@@ -197,11 +204,15 @@ function nextItem() {
   input.value = ''
   input.className = ''
   input.focus()
+  const method = cue && Lessons.match(p)
   document.querySelector('#help').innerHTML = sprint
     ? ''
-    : (cue ? `<p>${Lessons.match(p)?.title || family(p.family).tip}</p>` : '') +
+    : (cue
+        ? `<p>${method ? Teaching.intro(p, method).notice : family(p.family).tip}</p>`
+        : '') +
       button('hint', recallOnly(p.family) ? 'Show answer' : 'Show hint', 'link')
   run.start = performance.now()
+  armHelp()
 }
 function answer(e) {
   const input = e.target,
@@ -214,7 +225,8 @@ function answer(e) {
   const bad = !String(i.answer).startsWith(input.value)
   if (bad) i.error = true
   input.classList.toggle('bad', bad && run.mode !== 'sprint')
-  if (input.value !== String(i.answer)) return
+  if (input.value !== String(i.answer)) return armHelp()
+  clearTimeout(helpTimer)
   i.ms = elapsed
   run.items.push(i)
   run.score++
@@ -232,6 +244,7 @@ function finish() {
     })
   const { mode, focus, time, items, score, interrupted } = run
   const result = { mode, focus, time, items, score, interrupted }
+  if (run.method != null) result.method = run.method
   run = null
   schedule(state.reviews, result)
   state.history.push(result)
@@ -256,21 +269,20 @@ function breakdown(r) {
   const session = state.history.indexOf(r)
   const rows = r.items.map((i, index) => {
     const method = Lessons.match(i)
-    const teach =
-      method && r.mode === 'sprint'
-        ? button(
-            'learn:' +
-              i.family +
-              ':' +
-              Lessons.levels[i.family].indexOf(method) +
-              ':' +
-              session +
-              ':' +
-              index,
-            'Learn this method',
-            'link',
-          )
-        : ''
+    const teach = method
+      ? button(
+          'learn:' +
+            i.family +
+            ':' +
+            Lessons.levels[i.family].indexOf(method) +
+            ':' +
+            session +
+            ':' +
+            index,
+          'Learn this method',
+          'link',
+        )
+      : ''
     const status = i.timeout
       ? 'Time up'
       : i.hint
@@ -340,7 +352,13 @@ function report(r) {
   const skill = course.skills.find((f) => f.id === r.focus)
   const target = skill?.complete ? course.next : skill
   const practice = skill
-    ? button('practice:' + skill.id, 'Practice again', 'outline')
+    ? button(
+        r.method != null
+          ? 'methodset:' + r.focus + ':' + r.method
+          : 'practice:' + skill.id,
+        'Practice again',
+        'outline',
+      )
     : focus
       ? button(
           'lesson:' + focus.id,
@@ -358,8 +376,8 @@ function report(r) {
     ${comparison(r)}
     ${pending ? `<div class="insight">Review this skill · ${dueLabel(pending.due)}</div>` : ''}
     <div class="actions">
-      ${next ? button('review:' + next, 'Review ' + family(next).name + ' ' + arrow, 'primary') : target ? button(target.action, (skill.complete ? 'Continue path' : target.action.startsWith('practice:') ? 'Try again' : stepLabel(target)) + arrow, 'primary') : skill ? button('sprint', 'Start sprint ' + arrow, 'primary') : ''}
-      ${!next && target?.action === 'practice:' + r.focus ? '' : practice}
+      ${next ? button('review:' + next, 'Review ' + family(next).name + ' ' + arrow, 'primary') : target ? button(target.action, (skill.complete ? 'Continue path' : target.action.startsWith('practice:') ? 'Try again' : 'Learn the method') + arrow, 'primary') : skill ? button('sprint', 'Start sprint ' + arrow, 'primary') : ''}
+      ${!next && target?.action === 'practice:' + r.focus && r.method == null ? '' : practice}
       ${skill && !next && !target ? '' : button('sprint', sprint ? 'Sprint again' : 'Start sprint', 'outline')}
     </div></section>
     ${breakdown(r)}`)
@@ -458,6 +476,12 @@ function act(action) {
       study.stage = 1
       renderLesson()
       break
+    case 'guide-again':
+      study.guided = Lessons.another(study)
+      study.part = 0
+      study.assisted = false
+      renderLesson()
+      break
     case 'apply':
       startCheck()
       break
@@ -466,6 +490,9 @@ function act(action) {
       break
     case 'reveal':
       revealStep()
+      break
+    case 'methodset':
+      start('practice', arg, null, Number(index))
       break
     case 'drill': {
       const item = state.history[arg].items[index]
@@ -479,16 +506,23 @@ function act(action) {
       start(go, arg)
       break
     case 'hint': {
+      if (!run || run.mode === 'sprint') break
+      clearTimeout(helpTimer)
       run.item.hint = true
-      const animation = visual(run.item, Lessons.match(run.item))
+      const animation = recallOnly(run.item.family)
+        ? recallAnimation(run.item)
+        : visual(run.item, Lessons.match(run.item))
       const written = `<p>${Lessons.explain(run.item)}</p>`
-      document.querySelector('#help').innerHTML = animation
-        ? `${animation}<details><summary>Written steps</summary>${written}</details>`
-        : written
+      document.querySelector('#help').innerHTML = recallOnly(run.item.family)
+        ? animation
+        : animation
+          ? `${animation}<details><summary>Written steps</summary>${written}</details>`
+          : written
       document.querySelector('#answer').focus()
       break
     }
     case 'exit':
+      clearTimeout(helpTimer)
       clearInterval(timer)
       run = null
       home()
@@ -534,7 +568,9 @@ main.addEventListener(
 )
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]')
-  if (b?.dataset.go === 'replay') {
+  if (b?.dataset.go === 'pause') {
+    pauseMotion(b)
+  } else if (b?.dataset.go === 'replay') {
     const stage = b.closest('.motion').querySelector('.scene')
     const fresh = stage.cloneNode(true)
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -542,6 +578,7 @@ document.addEventListener('click', (e) => {
       fresh.querySelector('.qc')?.classList.add('play-once')
     }
     stage.replaceWith(fresh)
+    b.closest('.motion').querySelector('[data-go=pause]').textContent = 'Pause'
     if (run) document.querySelector('#answer').focus()
   } else if (b) act(b.dataset.go)
   else if (run) document.querySelector('#answer').focus()
@@ -561,16 +598,55 @@ document.addEventListener('keydown', (e) => {
   }
 })
 document.addEventListener('visibilitychange', () => {
-  if (run && document.hidden) run.interrupted = true
+  if (run && document.hidden) {
+    run.interrupted = true
+    clearTimeout(helpTimer)
+  } else if (run && document.hasFocus()) armHelp()
 })
 window.addEventListener('blur', () => {
+  clearTimeout(helpTimer)
   if (run) run.interrupted = true
 })
 window.addEventListener('focus', () => {
-  if (run) document.querySelector('#answer').focus()
-  else if (currentPage === 'home') home()
+  if (run) {
+    document.querySelector('#answer').focus()
+    armHelp()
+  } else if (currentPage === 'home') home()
   else if (currentPage === 'path') pathPage()
   else if (currentPage === 'progress') progress()
 })
+let helpTimer
+function autoHelpEnabled() {
+  return run?.mode === 'practice' || run?.mode === 'mixed'
+}
+function delayControl() {
+  return `<div class="auto-help">Auto-solve after <select aria-label="Auto-solve after inactivity" id="solve-delay">${[3, 6, 10, 15, 0].map((s) => `<option value="${s}" ${s === (state.delay ?? 6) ? 'selected' : ''}>${s ? s + ' seconds' : 'Off'}</option>`).join('')}</select></div>`
+}
+function armHelp() {
+  clearTimeout(helpTimer)
+  const seconds = state.delay ?? 6
+  if (!autoHelpEnabled() || !seconds || run.item.hint || document.hidden) return
+  const item = run.item
+  helpTimer = setTimeout(() => {
+    if (run?.item !== item || item.hint || document.hidden) return
+    item.autoHint = true
+    act('hint')
+  }, seconds * 1000)
+}
+main.addEventListener('change', (e) => {
+  if (e.target.id === 'solve-delay') {
+    state.delay = Number(e.target.value)
+    armHelp()
+  } else if (e.target.matches('.play-rate')) {
+    state.playRate = Number(e.target.value)
+    document
+      .querySelectorAll('.play-rate')
+      .forEach((s) => (s.value = e.target.value))
+    main.querySelectorAll('.scene').forEach(setRate)
+  } else return
+  save()
+  if (run) document.querySelector('#answer').focus()
+})
+observeMotion(main)
 soundIcon()
 home()

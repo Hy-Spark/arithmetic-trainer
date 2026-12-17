@@ -50,10 +50,7 @@
 .mx .mx-shift {
   animation: mx-shift 0.76s cubic-bezier(0.32, 0, 0.18, 1) var(--at) both;
 }
-.mx .mx-merge {
-  opacity: 0;
-  animation: mx-merge 0.85s cubic-bezier(0.45, 0, 0.25, 1) 3.87s both;
-}
+
 .mx .mx-answer {
   transform-origin: 180px 200px;
   animation: mx-arrive 0.53s cubic-bezier(0.28, 1.5, 0.6, 1) var(--at) both;
@@ -71,7 +68,7 @@
 @keyframes mx-slide {
   from {
     opacity: 0;
-    transform: translate(var(--dx), var(--dy)) scale(0.96);
+    transform: translateY(-10px);
   }
   32% {
     opacity: 0.8;
@@ -79,22 +76,6 @@
   to {
     opacity: 1;
     transform: translate(0, 0);
-  }
-}
-@keyframes mx-merge {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0);
-  }
-  20% {
-    opacity: 0.9;
-  }
-  72% {
-    opacity: 0.65;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--dx), 64px);
   }
 }
 @keyframes mx-arrive {

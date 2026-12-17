@@ -45,12 +45,13 @@ function methods() {
 function lesson(id) {
   const f = family(id)
   const skill = skillById(id)
+  const first = skill.levels.find((l) => !l.passed) ?? skill.levels[0]
   page(`<div class="lesson-wrap">
     ${button('op:' + ops.indexOf(f.op), back + names[ops.indexOf(f.op)], 'link')}
-    <div class="row skill-top"><div class="eyebrow">Skill ${skill.number} · ${skill.complete ? 'Complete' : skill.chapter}</div>${button('path', 'View path', 'link')}</div>
-    <h1>${f.name}</h1>${recallOnly(id) ? '<p>Recall each answer from memory. Use Show answer if you get stuck.</p>' : '<p>Pick a lesson or go straight to focused practice.</p><div class="list">' + methodList(id) + '</div>'}
-    <div class="practice-strip"><div><h3>Practice this skill</h3><p>12 questions · ${skill.practiced ? 'Practice passed' : recallOnly(id) ? '9 of 12 clean · One hint allowed' : '7 of 10 unguided clean · One hint allowed'}</p></div>
-    ${button('practice:' + id, 'Start practice ' + arrow, 'primary')}</div></div>`)
+    <div class="row skill-top"><div class="eyebrow">${skill.chapter}</div>${button('path', 'View path', 'link')}</div>
+    <h1>${f.name}</h1>${recallOnly(id) ? '<p>Recall each answer from memory. Use Show answer if you get stuck.</p>' : '<p>Start with a worked example, then try it with guidance.</p><div class="list">' + methodList(id) + '</div>'}
+    <div class="practice-strip"><div><h3>Practice this skill</h3><p>12 questions · ${skill.practiced ? 'Practice passed' : recallOnly(id) ? 'Direct recall' : 'After the lessons'}</p></div>
+    ${button('practice:' + id, 'Start practice ' + arrow, first ? 'outline' : 'primary')}</div></div>`)
 }
 function workedSteps(steps, offset = 0) {
   return `<ol class="equations" style="counter-reset:steps ${offset}">${steps.map((s) => `<li>${s.explanation}</li>`).join('')}</ol>`
@@ -68,12 +69,12 @@ function beginLesson(id, n, selected) {
 }
 function lessonFrame(body) {
   const { id, index, stage } = study
-  const stages = ['Example', 'Guided practice', 'Your turn']
+  const stages = ['Watch the method', 'Try it together', 'Solve on your own']
   page(
     `<div class="lesson-wrap">
     ${button('lesson:' + id, back + family(id).name, 'link')}
     <section class="sheet tutor">
-    <div class="eyebrow">Level ${index + 1} · ${stages[stage]}</div>
+    <div class="teaching-stages">${stages.map((s, i) => `<span class="${stage === i ? 'active-step' : ''}">${i + 1}. ${s}</span>`).join('')}</div>
     <div class="segments" aria-hidden="true">${stages.map((_, i) => `<i class="${i <= stage ? 'filled' : ''}"></i>`).join('')}</div>
     ${body}</section></div>`,
     'tutor',
@@ -84,10 +85,11 @@ function renderLesson() {
   if (stage === 0) {
     const scene = visual(sample, level)
     const steps = workedSteps(level.steps(sample))
-    lessonFrame(`<h1>${level.title}</h1><p>${level.why}</p>
+    const intro = Teaching.intro(sample, level)
+    lessonFrame(`<h1>${level.title}</h1><div class="worked-example"><div class="teaching-copy"><h3>What to look for</h3><p>${intro.notice}</p><p>${intro.rule}</p>${steps}
+      <div class="actions">${button('guide', 'Try it with guidance ' + arrow, 'primary')}${levelResult(study.id, study.index) ? button('apply', 'Retry check', 'link') : ''}</div></div>
       <div class="blackboard"><div class="row"><h2>${expression(sample)}</h2>${button('another', 'New example', 'link')}</div>
-      ${scene}${scene ? '<details><summary>Written steps</summary>' + steps + '</details>' : steps}</div>
-      <div class="actions">${button('guide', 'Try the steps ' + arrow, 'primary')}${button('apply', 'Skip to check', 'link')}</div>`)
+      ${scene}</div></div>`)
     return
   }
   const guiding = stage === 1
@@ -95,8 +97,9 @@ function renderLesson() {
   const steps = level.steps(p)
   const step = guiding ? steps[part] : steps.at(-1)
   const prefix = guiding ? workedSteps(steps.slice(0, part)) : ''
-  const label = guiding ? step.prompt : 'Solve without a hint.'
+  const label = guiding ? step.prompt : 'Your turn · Solve without a hint.'
   lessonFrame(`<div class="row exercise"><h1>${expression(p)}</h1><small>${guiding ? 'Step' : 'Question'} ${part + 1} of ${guiding ? steps.length : 3}</small></div>
+    ${guiding ? `<p class="method-reminder">${level.why}</p>` : ''}
     ${prefix}
     <form class="step-form"><label for="step-answer">${label}</label>
     <div class="entry"><input id="step-answer" type="text" maxlength="6" pattern="[0-9]+" inputmode="numeric" required autocomplete="off" aria-describedby="step-feedback">
@@ -145,7 +148,7 @@ function renderLesson() {
     main.querySelector('#step-feedback').innerHTML =
       `<b class="${correct ? 'right' : 'retry'}">${outcome}</b>
       ${!guiding && correct ? `<h2>${expression(p)} = ${p.answer}</h2>` : ''}
-      ${(!guiding && !correct) || (guiding && last) ? visual(p, level) : ''}${feedback}${button('advance', next + ' ' + arrow, 'primary')}`
+      ${(!guiding && !correct) || (guiding && last) ? visual(p, level) : ''}${feedback}${button('advance', next + ' ' + arrow, 'primary')}${guiding && last ? button('guide-again', 'Try another with guidance', 'link') : ''}`
     main.querySelector('[data-go="advance"]').focus()
   }
 }
@@ -176,21 +179,13 @@ function advanceLesson() {
   const course = Course.build(state)
   const skill = course.skills.find((f) => f.id === id)
   const target = skill.complete ? course.next : skill
-  const retry = button(
-    'apply',
-    'Try new problems ' + arrow,
-    score === 3 ? 'outline' : 'primary',
-  )
+  const retry = button('apply', 'Try new problems ' + arrow, 'link')
   const next = target
     ? button(
         target.action,
-        (target !== skill
-          ? 'Continue path'
-          : target.action.startsWith('learn:')
-            ? 'Next lesson'
-            : 'Practice this skill') +
-          ' ' +
-          arrow,
+        (target.action.startsWith('learn:')
+          ? 'Next lesson'
+          : 'Practice this skill') + arrow,
         'primary',
       )
     : button('sprint', 'Start sprint ' + arrow, 'primary')
@@ -206,7 +201,7 @@ function advanceLesson() {
     <div class="method"><div class="solution-visual">${correct ? '' : visual(p, level)}</div>${workedSteps(level.steps(p))}</div></details>`,
       )
       .join('')}</div>
-    <div class="actions">${score === 3 ? next + retry : retry + button('learn:' + id + ':' + index, 'Review method', 'outline')}</div>`)
+    <div class="actions">${score === 3 ? next : button('learn:' + id + ':' + index, 'Review method', 'primary')}${button('methodset:' + id + ':' + index, '12 more like this', 'outline')}${retry}</div>`)
   main.querySelectorAll('.list details').forEach((row, i) => {
     const target = row.querySelector('.solution-visual')
     row.ontoggle = () => {

@@ -3,7 +3,7 @@ const taskName = (f) => (f.name === f.task ? 'Lesson check' : f.task)
 const skillById = (id) => Course.build(state).skills.find((f) => f.id === id)
 function requirement(f) {
   return f.levels.some((l) => !l.passed)
-    ? 'Get 3 of 3 on the independent check.'
+    ? 'Watch the example, try each step with help, then solve three on your own.'
     : `12 problems · Get ${f.levels.length ? '7 of 10 unguided' : '9 of 12'} right without corrections or help. Use at most one hint.`
 }
 function stepLabel(f) {
@@ -51,7 +51,9 @@ function pathHero(c) {
    <div><div class="eyebrow">${f ? 'Stage ' + f.stage + ' · ' + f.chapter : 'All four stages complete'}</div>
    <h1>${f?.name ?? 'All skills complete'}</h1>
    <p>${f ? `<b>${taskName(f)}</b> · ${requirement(f)}` : 'Keep up with reviews and put your speed to the test.'}</p>
+   ${f && !f.levels.length ? '<p class="foundation-note">Start with recall, or jump straight to a worked example and try it with guidance.</p>' : ''}
    <div class="actions">${button(f?.action ?? 'sprint', (f ? stepLabel(f) : 'Start sprint') + arrow, 'primary lime')}
+   ${f && !f.levels.length ? button('learn:add-bridge:0', 'See a worked example', 'path-link') : ''}
    ${button('path', 'View path · ' + c.count + ' / ' + c.skills.length, 'path-link')}</div></div></section>`
 }
 function pathSummary(c) {

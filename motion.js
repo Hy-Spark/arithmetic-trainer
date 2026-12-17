@@ -35,6 +35,44 @@ function visual(p, method) {
   else if (p.op === '×') scene = globalThis.ProductMotion?.render(p)
   else if (p.op === '÷') scene = globalThis.DivisionMotion?.render(p)
   if (!scene) return ''
+  return player(p, scene)
+}
+function recallAnimation(p) {
+  return player(
+    p,
+    `<div class="recall-scene">${expression(p)} = <b>${p.answer}</b></div>`,
+  )
+}
+function player(p, scene) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   return `<div class="motion"><div class="scene">${scene}</div>
-    <button class="link replay" type="button" data-go="replay" aria-label="Replay animation for ${expression(p)}">${matchMedia('(prefers-reduced-motion: reduce)').matches ? 'Play animation' : '↻ Replay'}</button></div>`
+   <div class="play-tools">
+   <button class="link replay" type="button" data-go="replay" aria-label="Replay animation for ${expression(p)}">${reduced ? 'Play animation' : '↻ Replay'}</button>
+   <button class="link" type="button" data-go="pause">Pause</button>
+   <select aria-label="Animation speed" class="play-rate">${[0.4, 0.65, 1].map((r) => `<option value="${r}" ${(state.playRate ?? 0.65) === r ? 'selected' : ''}>${r}×</option>`).join('')}</select></div></div>`
+}
+function setRate(scene) {
+  for (const a of scene.getAnimations({ subtree: true }))
+    a.playbackRate = state.playRate ?? 0.65
+}
+function pauseMotion(button) {
+  const paused = button.textContent === 'Resume'
+  const scene = button.closest('.motion').querySelector('.scene')
+  for (const a of scene.getAnimations({ subtree: true })) {
+    if (a.playState === 'finished') continue
+    if (paused) a.play()
+    else a.pause()
+  }
+  button.textContent = paused ? 'Pause' : 'Resume'
+  if (run) document.querySelector('#answer').focus()
+}
+function observeMotion(root) {
+  new MutationObserver((changes) => {
+    for (const change of changes)
+      for (const node of change.addedNodes) {
+        if (node.nodeType !== 1 || !node.isConnected) continue
+        if (node.matches('.scene')) setRate(node)
+        else node.querySelectorAll('.scene').forEach(setRate)
+      }
+  }).observe(root, { childList: true, subtree: true })
 }
