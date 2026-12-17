@@ -1,11 +1,11 @@
 // Scheduling is by local calendar day. Only a due check can promote a review.
 ;(function () {
-  const { families, random, key } = MathKit
+  const { families, random, key, problems } = MathKit
   const gaps = [1, 3, 7, 14, 30]
   // Stall evidence: last 10 uninterrupted sprints. Slow means at least 1.5×
   // and 500 ms over the family's own sprint median (needs 5 timed samples).
   const stallRule = { sprints: 10, ratio: 1.5, gap: 500, paced: 5, max: 3 }
-  const targetSlots = [0, 1, 2, 3, 4, 6, 9, 11]
+  const prioritySlots = [0, 1, 2, 3, 4, 6, 9, 11]
   const solve = { '+': (a, b) => a + b, '−': (a, b) => a - b, '×': (a, b) => a * b, '÷': (a, b) => a / b }
   function day(time = Date.now()) {
     const d = new Date(time)
@@ -145,7 +145,7 @@
       pool[n] = p
       used.add(key(p))
     }
-    const open = (from) => targetSlots.find((n) => n >= from && !pool[n])
+    const open = (from) => prioritySlots.find((n) => n >= from && !pool[n])
     if (focus && usable(pinned)) {
       if (isFact(focus) && pinned.family === focus)
         place(2, { ...plain(pinned), targeted: true })
@@ -153,7 +153,7 @@
     }
     if (focus && review) {
       for (const f of (state.reviews[focus]?.facts || []).slice(0, 5)) {
-        if (used.has(key(f))) continue
+        if (f?.family !== focus || !usable(f) || used.has(key(f))) continue
         place(open(0), { ...plain(f), ...(f.targeted ? { targeted: true } : {}) })
       }
     } else if (focus && isFact(focus)) {
@@ -161,16 +161,34 @@
         if (!used.has(key(s))) place(open(2), { ...s, targeted: true })
       }
     }
-    for (let n = 0; n < 12; n++) {
-      if (pool[n]) continue
-      const target = focus && targetSlots.includes(n)
-      let p
-      for (let j = 0; j < 150; j++) {
-        p = random(target ? focus : null)
-        if (!target && p.family === focus) continue
-        if (!used.has(key(p)) && (j >= 80 || !previous.has(key(p)))) break
+    if (focus) {
+      const fresh = []
+      const recent = []
+      for (const p of problems(focus)) {
+        const k = key(p)
+        if (used.has(k)) continue
+        const candidates = previous.has(k) ? recent : fresh
+        candidates.push(p)
       }
-      place(n, p)
+      let n = 0
+      for (const candidates of [fresh, recent]) {
+        while (candidates.length) {
+          while (pool[n]) n++
+          if (n === pool.length) return pool
+          const index = Math.floor(Math.random() * candidates.length)
+          const [p] = candidates.splice(index, 1)
+          if (!used.has(key(p))) place(n, p)
+        }
+      }
+    } else {
+      for (let n = 0; n < pool.length; n++) {
+        let p
+        for (let j = 0; j < 150; j++) {
+          p = random()
+          if (!used.has(key(p)) && (j >= 80 || !previous.has(key(p)))) break
+        }
+        place(n, p)
+      }
     }
     return pool
   }

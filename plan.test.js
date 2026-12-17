@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 require('./math.js')
 require('./plan.js')
 const { schedule, day, setFor, suggest } = Planner
-const { key, random, families } = MathKit
+const { key, random, families, problems } = MathKit
 const when = (n) => new Date(2026, 2, 7 + n, 15).getTime()
 test('calendar schedule survives daylight saving and rewards only delayed checks', () => {
   const reviews = {},
@@ -30,13 +30,21 @@ test('calendar schedule survives daylight saving and rewards only delayed checks
   check(4, 'review', 3)
   assert.equal(reviews[focus].due, day(when(5)))
 })
-test('each skill has a varied set and a mixed finish', () => {
+test('practice and review stay within the selected skill for all 12 problems', () => {
+  const state = { history: [], reviews: {} }
   for (const f of families) {
-    const set = setFor(f.id, false, { history: [], reviews: {} })
-    assert.equal(new Set(set.map(key)).size, 12)
-    assert.equal(set.filter((i) => i.family === f.id).length, 8)
-    assert.ok(set.slice(0, 5).every((i) => i.family === f.id))
+    shape(setFor(f.id, false, state), f.id)
+    shape(setFor(f.id, true, state), f.id)
   }
+})
+test('focused sets exhaust fresh keys before revisiting recent problems', () => {
+  const focus = 'multiply-facts'
+  const catalog = problems(focus)
+  const fresh = [...new Set(catalog.map(key))].slice(0, 3)
+  const history = [{ items: catalog.filter((p) => !fresh.includes(key(p))) }]
+  const set = setFor(focus, false, { history, reviews: {} })
+  shape(set, focus)
+  assert.deepEqual(set.slice(0, fresh.length).map(key).sort(), fresh.sort())
 })
 test('assisted facts return in review, without previous answer metadata', () => {
   const focus = 'divide-facts',
@@ -162,9 +170,7 @@ test('evidence older than the recent sprint window is ignored', () => {
 const shape = (set, focus) => {
   assert.equal(set.length, 12)
   assert.equal(new Set(set.map(key)).size, 12)
-  assert.equal(set.filter((i) => i.family === focus).length, 8)
-  assert.ok(set.slice(0, 5).every((i) => i.family === focus))
-  assert.ok(set.slice(5).some((i) => i.family !== focus))
+  assert.ok(set.every((i) => i.family === focus))
   for (const i of set) {
     assert.deepEqual(
       Object.keys(i).sort(),
@@ -210,10 +216,10 @@ test('pinned procedures and mismatched pins stay out so examples are fresh', () 
     shape(set, 'multiply-place')
     assert.ok(!set.map(key).includes(key(p)))
     const q = random('divide-facts')
-    const mixed = setFor('multiply-facts', false, state, q)
-    shape(mixed, 'multiply-facts')
-    assert.ok(!mixed.map(key).includes(key(q)))
-    assert.ok(mixed.every((i) => !i.targeted))
+    const focused = setFor('multiply-facts', false, state, q)
+    shape(focused, 'multiply-facts')
+    assert.ok(!focused.map(key).includes(key(q)))
+    assert.ok(focused.every((i) => !i.targeted))
   }
   const broken = setFor('multiply-facts', false, state, { a: 7, b: 8, op: '×', answer: 55, family: 'multiply-facts' })
   assert.ok(broken.every((i) => !i.targeted))
@@ -235,6 +241,14 @@ test('review facts keep priority around a pinned fact', () => {
   const dup = setFor('multiply-facts', true, state, fact(4, 3))
   assert.equal(key(dup[2]), '3×4')
   assert.equal(dup.filter((i) => key(i) === '3×4').length, 1)
+})
+test('a saved fact from a different skill cannot enter a focused review', () => {
+  const focus = 'multiply-facts'
+  const facts = [random('divide-facts'), fact(7, 8, { error: true })]
+  const state = { history: [], reviews: { [focus]: { level: 0, due: 0, facts } } }
+  const set = setFor(focus, true, state)
+  shape(set, focus)
+  assert.equal(key(set[0]), key(facts[1]))
 })
 test('practised targets get a next-day check without losing interval progress', () => {
   const focus = 'multiply-facts'
