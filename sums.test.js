@@ -20,7 +20,7 @@ function value(expression) {
 test("each addition and subtraction lesson has a valid example and at least nine distinct problems", () => {
   const arithmeticFamilies = globalThis.MathKit.families.filter(({ op }) => op === "+" || op === "−");
   assert.deepEqual(Object.keys(lessons), arithmeticFamilies.map(({ id }) => id));
-  assert.deepEqual(Object.values(lessons).map((levels) => levels.length), [0, 2, 2, 1, 3, 1]);
+  assert.deepEqual(Object.values(lessons).map((levels) => levels.length), [0, 2, 2, 1, 4, 1]);
 
   for (const { id } of arithmeticFamilies) {
     const levels = lessons[id];
@@ -69,6 +69,7 @@ test("guided steps use columns, count up, or shift both numbers", () => {
     ["subtract-place", 0, "columns", [80, 40], [0, 4, 40]],
     ["subtract-bridge", 2, "shift", [83, 49], [1, 84, 34]],
     ["subtract-bridge", 2, "shift", [112, 98], [2, 114, 14]],
+    ["subtract-bridge", 3, "columns", [72, 36], [6, 3, 36]],
   ];
 
   for (const [id, index, visual, [a, b], answers] of cases) {

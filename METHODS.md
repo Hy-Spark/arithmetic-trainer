@@ -20,6 +20,7 @@ Carry whenever the ones total is **10 or more**. For 47 + 33, keep 0 from 7 + 3 
 | --- | --- | --- |
 | Each top digit is large enough | Subtract matching digits independently | 86 − 42 gives 8 − 4 = 4 tens and 6 − 2 = 4 ones, or 44. |
 | A teen minus one digit | Count up through 10 | 13 − 8 takes 2 to reach 10, then 3 more. The gap is 5. |
+| A wide gap and too few ones on top | Borrow one ten | For 72 − 36, recall 12 − 6 = 6. The 7 becomes 6, so 6 − 3 = 3 tens. Read off 36. |
 | Borrowing would interrupt the calculation | Count up to a round boundary | 83 − 47 takes 3 to reach 50, then 33 more. The gap is 36. |
 | The numbers straddle 100 | Count to 100 and then onward | 142 − 67 takes 3 to reach 70, 30 to reach 100 and 42 more. The gap is 75. |
 | You are subtracting a number ending in 8 or 9 | Shift both numbers equally | 83 − 49 = 84 − 50 = 34. The distance stays fixed when both endpoints move by one. |

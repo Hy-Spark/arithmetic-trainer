@@ -4,6 +4,7 @@ require('./math.js')
 require('./sums.js')
 require('./products.js')
 require('./lessons.js')
+require('./columns.js')
 const { families, problems, key } = MathKit
 const { levels, build } = Lessons
 
@@ -76,4 +77,13 @@ test('guided feedback distinguishes a kept digit from a missing carry', () => {
   assert.match(Lessons.correction(sample, level, 0, 7), /full ones total/)
   assert.match(Lessons.correction(sample, level, 1, 9), /1 ten from 17/)
   assert.match(Lessons.correction(sample, level, 2, 97), /worth ten/)
+})
+test('subtraction hints match the animation and flag a forgotten borrow', () => {
+  const { sample, level } = build('subtract-bridge', 3)
+  assert.equal(Lessons.match(sample), level)
+  assert.match(Lessons.correction(sample, level, 1, 4), /borrowed/)
+  const hundred = problems('subtract-bridge').find(
+    (p) => p.a === 100 && p.b === 2,
+  )
+  assert.equal(Lessons.explain(hundred), Columns.plan(hundred).steps.join(' '))
 })

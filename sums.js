@@ -156,6 +156,34 @@
           ];
         },
       },
+      {
+        title: "Borrow one ten",
+        why: "When the top ones digit is too small, borrow a ten. Add 10 to the ones and remember there’s one less ten above.",
+        example: [72, 36],
+        visual: "columns",
+        accepts: ({ a, b }) => twoDigit(a) && twoDigit(b) && a - b >= 20 && onesDigit(a) < onesDigit(b) && onesDigit(b) < 8,
+        steps({ a, b, answer }) {
+          const ones = onesDigit(a) + 10;
+          const tens = tensDigit(a) - 1;
+          return [
+            {
+              prompt: "Borrow a ten. What is the difference in the ones column?",
+              answer: ones - onesDigit(b),
+              explanation: `Borrow 1 ten. ${ones} − ${onesDigit(b)} = ${ones - onesDigit(b)}.`,
+            },
+            {
+              prompt: "With one less ten on top, what is the tens difference?",
+              answer: tens - tensDigit(b),
+              explanation: `There are ${tens} tens left. ${tens} − ${tensDigit(b)} = ${tens - tensDigit(b)}.`,
+            },
+            {
+              prompt: `Put the digits together. What is ${a} − ${b}?`,
+              answer,
+              explanation: `${a} − ${b} = ${answer}.`,
+            },
+          ];
+        },
+      },
     ],
     "subtract-place": [
       {

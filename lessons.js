@@ -45,6 +45,8 @@
   }
   function explain(p) {
     const method = match(p)
+    if (!method && p.family === 'subtract-bridge' && globalThis.Columns)
+      return Columns.plan(p).steps.join(' ')
     if (!method) return MathKit.hint(p)
     return method
       .steps(p)
@@ -62,6 +64,13 @@
       if (part === 2 && value === answer - 10)
         return 'The carried 1 is worth ten. Include it in the tens column.'
     }
+    if (
+      p.family === 'subtract-bridge' &&
+      level.visual === 'columns' &&
+      part === 1 &&
+      value === Math.floor(a / 10) - Math.floor(b / 10)
+    )
+      return 'You borrowed a ten for the ones. Take 1 off the top tens digit first.'
     if (level.visual === 'shift' && part === 1 && value === a)
       return `You rounded ${b} up by ${10 - (b % 10)}. Shift ${a} up by that much too.`
     return 'Try again. ' + level.why

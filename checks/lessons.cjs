@@ -25,7 +25,7 @@ const path = require('node:path')
     const levels = await page
       .locator('.method-choice')
       .evaluateAll((btns) => btns.map((b) => b.dataset.go))
-    assert.equal(levels.length, 20)
+    assert.equal(levels.length, 21)
     assert.ok(
       !levels.some((action) => /:(add|multiply|divide)-facts:/.test(action)),
     )
@@ -128,7 +128,7 @@ const path = require('node:path')
         .locator('.method-choice')
         .filter({ hasText: 'Last check' })
         .count(),
-      20,
+      levels.length,
     )
     await click('progress')
     assert.equal(await page.locator('[data-go^="report:"]').count(), 0)
@@ -143,7 +143,7 @@ const path = require('node:path')
       0,
     )
     console.log(
-      '20 lesson paths passed in Edge, including retry, scores and reset.',
+      '21 lesson paths passed in Edge, including retry, scores and reset.',
     )
   } finally {
     await browser.close()
