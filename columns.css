@@ -1,0 +1,212 @@
+/* Place-value column animation from columns.js. Every rule is scoped to .qc.
+   Base styles are the finished working; animations only supply the earlier frames. */
+.qc {
+  --qc-ink: #201f35;
+  --qc-muted: #666579;
+  --qc-purple: #5443db;
+  --qc-lime: #e1fd82;
+  --qc-strike: #c8466e;
+  margin: 0;
+  color: var(--qc-ink);
+  text-align: center;
+}
+.qc .qc-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+.qc text {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+}
+.qc .qc-digit {
+  fill: var(--qc-ink);
+  font-weight: 500;
+}
+.qc .qc-op {
+  fill: none;
+  stroke: var(--qc-muted);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.qc .qc-label {
+  fill: var(--qc-muted);
+  letter-spacing: 0.02em;
+}
+.qc .qc-ans,
+.qc .qc-copy,
+.qc .qc-new {
+  fill: var(--qc-purple);
+  font-weight: 650;
+}
+.qc .qc-rule {
+  stroke: var(--qc-ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.qc .qc-strike {
+  fill: none;
+  stroke: var(--qc-strike);
+  stroke-linecap: butt;
+  stroke-dasharray: 1 2;
+  animation: qc-draw var(--d, 0.3s) ease-out var(--t, 0s) both;
+}
+.qc .qc-focus {
+  fill: rgba(84, 67, 219, 0.09);
+}
+.qc .qc-pill,
+.qc .qc-result {
+  fill: var(--qc-lime);
+}
+.qc g {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.qc .qc-on {
+  animation: qc-on var(--d) var(--e) var(--t) both;
+}
+.qc .qc-off {
+  animation: qc-off var(--d) var(--e) var(--t) both;
+}
+.qc .qc-fade {
+  animation: qc-fade var(--d) var(--e) var(--t) both;
+}
+.qc .qc-x {
+  animation: qc-x var(--d) var(--e) var(--t) both;
+}
+.qc .qc-y {
+  animation: qc-y var(--d) var(--e) var(--t) both;
+}
+.qc .qc-grow {
+  animation: qc-grow var(--d) var(--e) var(--t) both;
+}
+.qc .qc-bowx {
+  animation: qc-bowx var(--d) linear var(--t) both;
+}
+.qc .qc-bowy {
+  animation: qc-bowy var(--d) linear var(--t) both;
+}
+@keyframes qc-on {
+  from {
+    opacity: 0;
+    transform: scale(var(--s0));
+  }
+}
+@keyframes qc-off {
+  to {
+    opacity: 0;
+    transform: scale(var(--s1));
+  }
+}
+@keyframes qc-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes qc-x {
+  from {
+    transform: translateX(var(--dx));
+  }
+}
+@keyframes qc-y {
+  from {
+    transform: translateY(var(--dy));
+  }
+}
+@keyframes qc-grow {
+  from {
+    transform: scale(var(--s));
+  }
+}
+@keyframes qc-bowx {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.33, 0.6, 0.55, 1);
+  }
+  50% {
+    transform: translateX(var(--b));
+    animation-timing-function: cubic-bezier(0.45, 0, 0.67, 0.4);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes qc-bowy {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.33, 0.6, 0.55, 1);
+  }
+  50% {
+    transform: translateY(var(--b));
+    animation-timing-function: cubic-bezier(0.45, 0, 0.67, 0.4);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes qc-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.qc .qc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.qc .qc-steps {
+  max-width: 34em;
+  margin: 10px auto 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.qc .qc-steps li {
+  margin: 4px 0;
+  animation: qc-rise 0.4s ease-out var(--t, 0s) both;
+}
+.qc .qc-steps li.qc-was {
+  animation:
+    qc-rise 0.4s ease-out var(--t, 0s) both,
+    qc-was 0.4s ease var(--t2, 0s) forwards;
+}
+.qc .qc-steps b {
+  font-weight: 650;
+}
+.qc .qc-part {
+  animation: qc-fade 0.35s ease-out var(--t, 0s) both;
+}
+.qc .qc-steps .qc-final {
+  margin-top: 8px;
+  color: var(--qc-purple);
+  font-size: 17px;
+  font-weight: 650;
+}
+@keyframes qc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes qc-was {
+  to {
+    color: var(--qc-muted);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qc *,
+  .qc *::before,
+  .qc *::after {
+    animation: none !important;
+  }
+  .qc .qc-tmp {
+    display: none;
+  }
+}
