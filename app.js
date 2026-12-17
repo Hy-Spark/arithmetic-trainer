@@ -467,15 +467,16 @@ function act(action) {
     case 'review':
       start(go, arg)
       break
-    case 'hint':
+    case 'hint': {
       run.item.hint = true
-      document.querySelector('#help').innerHTML =
-        visual(run.item, Lessons.match(run.item)) +
-        '<p>' +
-        Lessons.explain(run.item) +
-        '</p>'
+      const animation = visual(run.item, Lessons.match(run.item))
+      const written = `<p>${Lessons.explain(run.item)}</p>`
+      document.querySelector('#help').innerHTML = animation
+        ? `${animation}<details><summary>Written steps</summary>${written}</details>`
+        : written
       document.querySelector('#answer').focus()
       break
+    }
     case 'exit':
       clearInterval(timer)
       run = null

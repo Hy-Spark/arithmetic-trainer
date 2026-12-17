@@ -120,6 +120,7 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+#help summary,
 .blackboard summary {
   padding: 10px 0;
   color: var(--purple);
