@@ -47,7 +47,7 @@ function lesson(id) {
   const skill = skillById(id)
   const first = skill.levels.find((l) => !l.passed) ?? skill.levels[0]
   page(`<div class="lesson-wrap">
-    ${button('op:' + ops.indexOf(f.op), back + names[ops.indexOf(f.op)], 'link')}
+    ${Navigation.backButton()}
     <div class="row skill-top"><div class="eyebrow">${skill.chapter}</div>${button('path', 'View path', 'link')}</div>
     <h1>${f.name}</h1>${recallOnly(id) ? '<p>Recall each answer from memory. Use Show answer if you get stuck.</p>' : '<p>Start with a worked example, then try it with guidance.</p><div class="list">' + methodList(id) + '</div>'}
     <div class="practice-strip"><div><h3>Practice this skill</h3><p>12 questions · ${skill.practiced ? 'Practice passed' : recallOnly(id) ? 'Direct recall' : 'After the lessons'}</p></div>
@@ -72,7 +72,7 @@ function lessonFrame(body) {
   const stages = ['Watch the method', 'Try it together', 'Solve on your own']
   page(
     `<div class="lesson-wrap">
-    ${button('lesson:' + id, back + family(id).name, 'link')}
+    ${Navigation.backButton()}
     <section class="sheet tutor">
     <div class="teaching-stages">${stages.map((s, i) => `<span class="${stage === i ? 'active-step' : ''}">${i + 1}. ${s}</span>`).join('')}</div>
     <div class="segments" aria-hidden="true">${stages.map((_, i) => `<i class="${i <= stage ? 'filled' : ''}"></i>`).join('')}</div>
@@ -177,6 +177,11 @@ function advanceLesson() {
   const score = results.filter((r) => r.correct).length
   Course.record(state, id, index, score, [guided, ...checks].map(key))
   save()
+  renderLessonResults()
+}
+function renderLessonResults() {
+  const { results, id, index, level } = study
+  const score = results.filter((r) => r.correct).length
   const course = Course.build(state)
   const skill = course.skills.find((f) => f.id === id)
   const target = skill.complete ? course.next : skill

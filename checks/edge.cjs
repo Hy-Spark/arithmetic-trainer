@@ -58,6 +58,7 @@ const { chromium } = require('playwright-core'),
     await click('home')
     await click('mixed')
     await page.keyboard.press('Escape')
+    await page.locator('.card').first().waitFor()
     assert.equal(await page.locator('.card').count(), 4)
 
     // A known sprint in this disposable profile lets us exercise both kinds
@@ -232,6 +233,8 @@ const { chromium } = require('playwright-core'),
       assert.equal(await hint.count(), 0, family)
       assert.equal(await page.locator('#help').innerText(), 'Show me how')
       await page.keyboard.press('Escape')
+      await page.locator('.skill-open').first().waitFor()
+      await click('back')
     }
   } finally {
     await b.close()

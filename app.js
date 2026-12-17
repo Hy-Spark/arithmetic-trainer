@@ -11,6 +11,15 @@ let state = { history: [], reviews: {}, sound: false }
 let canSave = true
 try {
   state = JSON.parse(localStorage.getItem(storage)) || state
+  // Old sets stored the lesson's position, which changed for subtraction.
+  for (const r of state.history) {
+    if (r.focus !== 'subtract-bridge' || r.method == null || r.methodKey)
+      continue
+    if (r.method === 3) {
+      r.method = 0
+      r.methodKey = Course.levelKey(r.focus, 0)
+    } else delete r.method
+  }
 } catch {
   canSave = false
   warning.textContent =
@@ -51,7 +60,6 @@ const scores = () =>
     .map((r) => r.score)
 const button = (go, label, cls = '') =>
   `<button class="${cls}" data-go="${go}">${label}</button>`
-const homeLink = () => button('home', back + ' Training', 'link')
 let run, timer, audio, currentPage
 function soundIcon() {
   sound.innerHTML = icon(
@@ -78,9 +86,14 @@ function page(html, name = 'train') {
   document.body.classList.toggle('playing', name === 'play')
   const tab = ['path', 'progress'].includes(name)
     ? name
-    : ['methods', 'tutor'].includes(name)
-      ? 'methods'
-      : 'home'
+    : name === 'tutor' &&
+        ['home', 'path', 'op', 'progress'].includes(Navigation.parent())
+      ? Navigation.parent() === 'op'
+        ? 'home'
+        : Navigation.parent()
+      : ['methods', 'tutor'].includes(name)
+        ? 'methods'
+        : 'home'
   document
     .querySelectorAll('nav button')
     .forEach((b) => b.classList.toggle('active', b.dataset.go === tab))
@@ -136,7 +149,7 @@ function choose(index) {
   const list = skillOrder(ops[index]).map((f) =>
     skills.find((skill) => skill.id === f.id),
   )
-  page(`${homeLink()}<h1>${names[index]}</h1><p>Select a skill for 12 practice questions, or choose Learn for a walkthrough.</p>
+  page(`${Navigation.backButton()}<h1>${names[index]}</h1><p>Select a skill for 12 practice questions, or choose Learn for a walkthrough.</p>
     <div class="list">${list.map((f) => pathRow(f, false, true)).join('')}</div>`)
 }
 function start(mode, focus, pinned, method) {
@@ -251,11 +264,15 @@ function finish() {
     })
   const { mode, focus, time, items, score, interrupted } = run
   const result = { mode, focus, time, items, score, interrupted }
-  if (run.method != null) result.method = run.method
+  if (run.method != null) {
+    result.method = run.method
+    result.methodKey = Course.levelKey(focus, run.method)
+  }
   run = null
   schedule(state.reviews, result)
   state.history.push(result)
   save()
+  Navigation.finished(state.history.length - 1)
   report(result)
 }
 function comparison(r) {
@@ -368,12 +385,12 @@ function report(r) {
       )
     : focus
       ? button(
-          'lesson:' + focus.id,
+          'practice:' + focus.id,
           'Practice ' + focus.name + ' ' + arrow,
           next ? 'outline' : 'primary',
         )
       : button('mixed', 'Mixed practice ' + arrow, 'primary')
-  page(`${homeLink()}<section class="sheet"><div class="eyebrow">${title(r)} · ${date(r.time)}</div>
+  page(`${Navigation.backButton()}<section class="sheet"><div class="eyebrow">${title(r)} · ${date(r.time)}</div>
     <h1>${sprint ? r.score + ' solved' : r.mode === 'review' ? 'Review complete' : 'Practice complete'}</h1>
     ${r.interrupted ? '<p>Interrupted session. Excluded from trends and scheduling.</p>' : ''}
     <p>${checks.filter(clean).length} of ${checks.length} ${r.focus ? 'unguided focus problems' : 'completed problems'} without help or corrections${checks.length ? ' · ' + fmt(median(checks.map((i) => i.ms))) + ' median' : ''}</p>
@@ -443,6 +460,9 @@ function progress() {
 function act(action) {
   const [go, arg, index, session, item] = action.split(':')
   switch (go) {
+    case 'back':
+      Navigation.goBack()
+      break
     case 'sound':
       state.sound = !state.sound
       soundIcon()
@@ -525,7 +545,7 @@ function act(action) {
       clearTimeout(helpTimer)
       clearInterval(timer)
       run = null
-      home()
+      Navigation.goBack()
       break
     case 'report':
       report(state.history[Number(arg)])
@@ -549,6 +569,7 @@ function act(action) {
         state.history = []
         state.reviews = {}
         state.lessons = {}
+        Navigation.reset()
         save()
         progress()
       }
@@ -581,7 +602,7 @@ document.addEventListener('click', (e) => {
       box
         .querySelector('.primary,.replay:last-child')
         ?.focus({ preventScroll: true })
-  } else if (b) act(b.dataset.go)
+  } else if (b) Navigation.visit(b.dataset.go, b)
   else if (run && !e.target.closest('select'))
     document.querySelector('#answer').focus()
 })
@@ -607,8 +628,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.key === 'Escape') {
     if (run) act('exit')
-    else if (currentPage === 'tutor') lesson(study.id)
-    else home()
+    else Navigation.goBack()
   }
   if (e.key === 'Enter' && !run && e.target === document.body)
     main.querySelector('.primary')?.click()
