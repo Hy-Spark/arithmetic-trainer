@@ -111,3 +111,24 @@ test('feedback identifies the missing carry or omitted quotient tens', () => {
   const d = build('divide-chunks', 1)
   assert.match(Lessons.correction(d.sample, d.level, 2, 6), /40 groups/)
 })
+
+test('adjustment feedback distinguishes one unit, a whole group and a reversed sign', () => {
+  const up = build('multiply-round', 0)
+  const down = build('multiply-round', 1)
+  assert.match(Lessons.correction(up.sample, up.level, 1, 349), /each of the 7/)
+  assert.match(
+    Lessons.correction(up.sample, up.level, 1, 357),
+    /Subtract one group/,
+  )
+  assert.match(
+    Lessons.correction(down.sample, down.level, 1, 234),
+    /Add one group/,
+  )
+  const odd = build('divide-by-five-ten', 0)
+  const even = build('divide-by-five-ten', 1)
+  assert.match(
+    Lessons.correction(odd.sample, odd.level, 1, 370),
+    /Drop the final zero/,
+  )
+  assert.match(Lessons.correction(even.sample, even.level, 1, 24), /two fives/)
+})

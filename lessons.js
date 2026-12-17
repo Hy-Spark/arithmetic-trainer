@@ -55,6 +55,20 @@
   }
   function correction(p, level, part, value) {
     const { a, b, answer } = p
+    if (p.family === 'multiply-round' && part === 1) {
+      const rounded = Math.round(b / 10) * 10
+      const adjustment = b - rounded
+      if (value === rounded * a + adjustment)
+        return `You adjusted just one group. ${adjustment > 0 ? 'Add' : 'Remove'} 1 for each of the ${a} groups.`
+      if (value === (rounded - adjustment) * a)
+        return `${rounded} is ${adjustment > 0 ? 'below' : 'above'} ${b}. ${adjustment > 0 ? 'Add' : 'Subtract'} one group of ${a}.`
+    }
+    if (p.family === 'divide-by-five-ten' && b === 5 && part === 1) {
+      if (value === a / 10)
+        return 'You found the number of tens. Each ten holds two fives.'
+      if (value === 2 * a)
+        return 'That’s the double. Drop the final zero to divide it by ten.'
+    }
     if (p.family === 'multiply-place' && a !== 2 && b % 10) {
       const product = a * (b % 10)
       const carry = Math.floor(product / 10)
