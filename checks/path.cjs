@@ -3,22 +3,6 @@ const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { chromium } = require('playwright-core')
 
-const skillOrder = [
-  'add-facts',
-  'subtract-facts',
-  'multiply-facts',
-  'divide-facts',
-  'add-place',
-  'add-bridge',
-  'subtract-place',
-  'subtract-bridge',
-  'multiply-place',
-  'multiply-round',
-  'multiply-by-ten',
-  'divide-by-five-ten',
-  'divide-chunks',
-]
-
 function answer(expression) {
   const [a, op, b] = expression.split(' ')
   return { '+': Number(a) + Number(b), '−': a - b, '×': a * b, '÷': a / b }[op]
@@ -29,7 +13,7 @@ function answer(expression) {
   try {
     const page = await browser.newPage({
       viewport: { width: 360, height: 800 },
-      reducedMotion: 'reduce',
+      reducedMotion: 'no-preference',
     })
     page.setDefaultTimeout(3000)
     const pageErrors = []
@@ -39,8 +23,9 @@ function answer(expression) {
     const click = (action) => button(action).click()
     const nextStep = page.locator('.path-hero .primary')
     const pathNav = page.locator('nav [data-go="path"]')
-    const rows = page.locator('.path-skill')
-    const skill = (id) => page.locator(`.path-skill[data-skill="${id}"]`)
+    const pathLessons = page.locator('.path-lesson')
+    const scene = page.locator('.blackboard .scene')
+
     const expectStep = async (action) => {
       assert.equal(await nextStep.getAttribute('data-go'), action)
     }
@@ -51,154 +36,117 @@ function answer(expression) {
         ),
       )
     }
-    const solvePractice = async () => {
-      const expression = await page.locator('.sum label').innerText()
-      await page.keyboard.type(String(answer(expression)))
+    const runningAnimation = () =>
+      scene.evaluate((el) =>
+        el
+          .getAnimations({ subtree: true })
+          .some((a) => a.playState === 'running'),
+      )
+    const enter = async (n) => {
+      await page.locator('#step-answer').fill(String(n))
+      await page.keyboard.press('Enter')
     }
-    const practice = async (useHelp = false) => {
-      for (let n = 1; n <= 12; n++) {
-        assert.equal(await page.locator('#count').innerText(), `${n} / 12`)
-        if (useHelp) await click('hint')
-        await solvePractice()
+    const completeLesson = async ({
+      firstTime = true,
+      missFirst = false,
+    } = {}) => {
+      assert.equal(await scene.count(), 1)
+      assert.ok(await runningAnimation())
+      assert.ok(
+        (await page.locator('.teaching-copy').innerText()).trim().length > 0,
+      )
+      assert.equal(await page.locator('input').count(), 0)
+      if (firstTime) {
+        assert.equal(await page.locator('[data-go="apply"]').count(), 0)
       }
-      assert.equal(await page.locator('h1').innerText(), 'Practice complete')
-    }
-    const checkLesson = async (missFirst = false) => {
-      await click('apply')
-      for (let n = 0; n < 3; n++) {
-        const expression = await page.locator('.exercise h1').innerText()
-        const result = answer(expression) + Number(missFirst && n === 0)
-        await page.locator('#step-answer').fill(String(result))
-        await page.keyboard.press('Enter')
+      await expectPhoneFit()
+
+      await click('guide')
+      const expected = await page.evaluate(() =>
+        study.level.steps(study.guided).map((s) => s.answer),
+      )
+      for (const part of expected) {
+        await enter(part)
+        await click('advance')
+      }
+
+      for (let j = 0; j < 3; j++) {
+        const question = await page.locator('.exercise h1').innerText()
+        const result = answer(question)
+        await enter(missFirst && j === 0 ? result + 1 : result)
         await click('advance')
       }
       assert.equal(
         await page.locator('h1').innerText(),
         `${missFirst ? 2 : 3} of 3 correct`,
       )
+      await expectPhoneFit()
     }
 
     await page.goto(pathToFileURL(path.resolve('index.html')).href)
     await expectPhoneFit()
-    await expectStep('practice:add-facts')
+    await expectStep('learn:add-bridge:0')
     await nextStep.click()
-    await solvePractice()
-    await page.keyboard.press('Escape')
-    await expectStep('practice:add-facts')
-    await nextStep.click()
-    await practice(true)
+    await completeLesson({ firstTime: true })
+
     await click('home')
-    await expectStep('practice:add-facts')
-    await nextStep.click()
-    await practice()
-    await click('home')
-    await expectStep('learn:subtract-facts:0')
+    await expectStep('learn:add-bridge:1')
     await page.reload()
-    await expectStep('learn:subtract-facts:0')
-
-    await pathNav.click()
-    assert.deepEqual(
-      await rows.evaluateAll((items) =>
-        items.map((item) => item.dataset.skill),
-      ),
-      skillOrder,
-    )
-    assert.equal(
-      await skill('add-facts').getAttribute('data-status'),
-      'complete',
-    )
-    assert.equal(
-      await skill('subtract-facts').getAttribute('data-status'),
-      'current',
-    )
-    await expectPhoneFit()
-    await skill('add-facts').locator('[data-go="lesson:add-facts"]').click()
-    await click('practice:add-facts')
-    await practice(true)
-
-    await click('home')
-    await expectStep('learn:subtract-facts:0')
-    await nextStep.click()
-    await checkLesson(true)
-    await click('home')
-    await expectStep('learn:subtract-facts:0')
-    await nextStep.click()
-    await checkLesson()
-    await click('home')
-    await expectStep('practice:subtract-facts')
-    await nextStep.click()
-    await practice()
-    await click('home')
-    await expectStep('practice:multiply-facts')
-
-    await pathNav.click()
-    assert.equal(
-      await skill('subtract-facts').getAttribute('data-status'),
-      'complete',
-    )
-    await skill('subtract-facts')
-      .locator('[data-go="lesson:subtract-facts"]')
-      .click()
-    await click('learn:subtract-facts:0')
-    await checkLesson(true)
-    await page.reload()
-    await expectStep('practice:multiply-facts')
+    await expectStep('learn:add-bridge:1')
 
     await click('progress')
     page.once('dialog', (dialog) => dialog.accept())
     await click('reset')
     await page.reload()
-    await expectStep('practice:add-facts')
+    await expectStep('learn:add-bridge:0')
+
     await pathNav.click()
-    assert.equal(
-      await skill('add-facts').getAttribute('data-status'),
-      'current',
+    await expectPhoneFit()
+    assert.equal(await pathLessons.count(), 21)
+    const lessonActions = await pathLessons.evaluateAll((items) =>
+      items.map((item) => item.getAttribute('data-go')),
     )
-    assert.equal(
-      await page.locator('.path-skill[data-status="complete"]').count(),
-      0,
+    assert.ok(lessonActions.every((a) => /^learn:[a-z-]+:\d+$/.test(a)))
+    assert.ok(
+      !lessonActions.some((a) =>
+        /:(add|subtract|multiply|divide)-facts:/.test(a),
+      ),
     )
-    // From a clean profile, follow the primary action through the entire course.
+    assert.equal(lessonActions[0], 'learn:add-bridge:0')
+    assert.equal(lessonActions[1], 'learn:add-bridge:1')
+
     await click('home')
-    const primary = page.locator('main .primary').first()
-    const sets = []
-    let lessons = 0
-    for (let step = 0; step < 34; step++) {
-      const action = await primary.getAttribute('data-go')
-      await primary.click()
-      if (action.startsWith('learn:')) {
-        await checkLesson()
-        lessons++
+    await expectStep('learn:add-bridge:0')
+    await nextStep.click()
+    const resultsPrimary = page.locator('main .primary').first()
+    for (let i = 0; i < 21; i++) {
+      await completeLesson({ firstTime: true })
+      if (i < 20) {
+        assert.equal(
+          await resultsPrimary.getAttribute('data-go'),
+          lessonActions[i + 1],
+        )
+        await resultsPrimary.click()
       } else {
-        assert.match(action, /^practice:/)
-        sets.push(action.split(':')[1])
-        await practice()
+        assert.equal(await resultsPrimary.getAttribute('data-go'), 'sprint')
+        await resultsPrimary.click()
       }
     }
-    assert.deepEqual(sets, skillOrder)
-    assert.equal(lessons, 21)
-    assert.equal(await primary.getAttribute('data-go'), 'sprint')
-    await primary.click()
+
     assert.equal(await page.locator('.bar b').innerText(), 'Two-minute sprint')
     await page.keyboard.press('Escape')
     await page.reload()
     await expectStep('sprint')
+
     await pathNav.click()
-    assert.equal(await page.locator('[data-status="complete"]').count(), 13)
-    // A delayed review earns a second, separate milestone.
-    await page.clock.install({ time: new Date(Date.now() + 86400000) })
+    await pathLessons.first().click()
+    await completeLesson({ firstTime: false, missFirst: true })
     await page.reload()
-    await click('review:add-facts')
-    for (let i = 0; i < 12; i++) await solvePractice()
-    await pathNav.click()
-    assert.match(await skill('add-facts').innerText(), /Review passed/)
-    assert.match(
-      await page.locator('.course-summary').innerText(),
-      /1 confirmed in review/,
-    )
+    await expectStep('sprint')
+
     assert.deepEqual(pageErrors, [])
     console.log(
-      'Guided path progression, revisit, persistence and reset passed at 360px.',
+      'Teaching-first 21-lesson path, replay, best preservation, reload and reset passed at 360px.',
     )
   } finally {
     await browser.close()
