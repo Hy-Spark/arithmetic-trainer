@@ -147,3 +147,77 @@ function finish(){
   save()
   report(result)
 }
+function report(r){
+  const sprint=r.mode==='sprint', pick=sprint&&suggest(state.history)
+  const done=r.items.filter(i=>!i.timeout)
+  const checks=done.filter(i=>!i.cue&&(!r.focus||i.family===r.focus))
+  const pending=r.focus&&state.reviews[r.focus]
+  const focus=pick?.f || family(r.focus)
+  page(`${homeLink()}<section class="sheet"><div class="eyebrow">${title(r)} · ${date(r.time)}</div>
+    <h1>${sprint?r.score+' solved':r.mode==='review'?'Review complete':'Practice complete'}</h1>
+    ${r.interrupted?'<p>Interrupted session. Excluded from trends and scheduling.</p>':''}
+    <p>${checks.filter(clean).length} of ${checks.length} ${r.focus?'unguided focus problems':'completed problems'} without help or corrections${checks.length?' · '+fmt(median(checks.map(i=>i.ms)))+' median':''}</p>
+    ${pick?`<div class="insight">Try <b>${pick.f.name}</b>. Across recent sprints, these took a median of ${fmt(pick.pace)} over ${pick.count} problems.</div>`:''}
+    ${pending?`<div class="insight">Next review · ${dueLabel(pending.due)}</div>`:''}
+    <div class="actions">${focus?button('lesson:'+focus.id,'Practice '+focus.name+' '+arrow,'primary'):button('mixed','Mixed practice '+arrow,'primary')}${button('sprint',sprint?'Sprint again':'Start sprint','outline')}</div></section>
+    <h2>Problem breakdown</h2><p>Select a problem to see the method.</p>
+    <div class="list">${r.items.map(i=>`<details><summary>${i.a} ${i.op} ${i.b} = ${i.answer}<small>${i.timeout?'Time up':i.hint?'Hint':i.error||i.edits?'Corrected':i.cue?'Guided':'Clean'} · ${fmt(i.ms)}</small></summary><p>${hint(i)}</p></details>`).join('')}</div>`)
+}
+function dueLabel(d){
+  const n=d-day()
+  return n<=0?'Due now':n===1?'Tomorrow':'In '+n+' days'
+}
+function progress(){
+  const s=scores(), reviews=due(), last=s.slice(-5)
+  page(`<div class="row"><h1>Progress</h1>${state.history.length?button('export','Export data','outline'):''}</div>
+    ${s.length?`<div class="metrics">${[['Latest sprint',s.at(-1)],['Personal best',Math.max(...s)],['Median · last '+last.length,median(last)]].map(([k,v])=>`<div>${k}<h2>${v}</h2></div>`).join('')}</div>
+    <div class="graph" aria-label="Recent sprint scores, oldest first">${s.slice(-14).map(v=>`<div style="height:${Math.max(3,80*v/Math.max(1,...s))}%"><b>${v}</b></div>`).join('')}</div>`:'<p>Finish a two-minute sprint to start tracking scores.</p>'}
+    ${reviews.length?`<h2>Spaced review</h2><div class="list">${reviews.map(id=>button((state.reviews[id].due<=day()?'review:':'lesson:')+id,`<b>${family(id).name}</b><small>${dueLabel(state.reviews[id].due)}</small>${arrow}`,'choice')).join('')}</div>`:''}
+    <h2>Session history</h2><div class="list">${state.history.map((r,i)=>button('report:'+i,`<div><b>${r.mode==='review'?'Review · ':''}${title(r)}</b><p>${date(r.time)}${r.interrupted?' · Interrupted':''}</p></div><small>${r.mode==='sprint'?r.score+' solved':r.items.filter(clean).length+' clean of '+r.score}</small>${arrow}`,'choice')).reverse().join('')||'<p>Your completed sessions will appear here.</p>'+button('home','Go to training '+arrow,'primary')}</div>
+    ${state.history.length?button('reset','Clear local data','link'):''}`,'progress')
+}
+function act(action){
+  const [go,arg]=action.split(':')
+  switch(go){
+    case 'sound': state.sound=!state.sound; soundIcon(); save(); beep(); break
+    case 'home': home(); break
+    case 'progress': progress(); break
+    case 'op': choose(Number(arg)); break
+    case 'lesson': lesson(arg); break
+    case 'sprint': case 'mixed': case 'practice': case 'review': start(go,arg); break
+    case 'hint':
+      run.item.hint=true
+      document.querySelector('#help').textContent=hint(run.item)
+      document.querySelector('#answer').focus()
+      break
+    case 'exit':
+      clearInterval(timer); run=null; home(); break
+    case 'report': report(state.history[Number(arg)]); break
+    case 'export': {
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}))
+      a.download='quickstudy-'+Date.now()+'.json'; a.click()
+      setTimeout(()=>URL.revokeObjectURL(a.href),5000); break
+    }
+    case 'reset':
+      if(confirm('Permanently clear all sessions and review dates in this browser?')){
+        state.history=[]; state.reviews={}; save(); progress()
+      }
+  }
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-go]')
+  if(b) act(b.dataset.go)
+  else if(run)document.querySelector('#answer').focus()
+})
+document.addEventListener('keydown',e=>{
+  if(e.repeat)return
+  if(e.key==='Escape'){if(run)act('exit');else home()}
+  if(e.key==='Enter'&&!run&&e.target===document.body)main.querySelector('.primary')?.click()
+  if(run&&e.key==='?'&&run.mode!=='sprint') {e.preventDefault();act('hint')}
+})
+document.addEventListener('visibilitychange',()=>{if(run&&document.hidden)run.interrupted=true})
+window.addEventListener('blur',()=>{if(run)run.interrupted=true})
+window.addEventListener('focus',()=>{if(run)document.querySelector('#answer').focus()})
+soundIcon()
+home()
