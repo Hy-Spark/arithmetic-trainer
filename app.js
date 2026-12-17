@@ -76,12 +76,11 @@ function beep() {
 function page(html, name = 'train') {
   currentPage = name
   document.body.classList.toggle('playing', name === 'play')
-  const tab =
-    name === 'progress'
-      ? 'progress'
-      : ['methods', 'tutor'].includes(name)
-        ? 'methods'
-        : 'home'
+  const tab = ['path', 'progress'].includes(name)
+    ? name
+    : ['methods', 'tutor'].includes(name)
+      ? 'methods'
+      : 'home'
   document
     .querySelectorAll('nav button')
     .forEach((b) => b.classList.toggle('active', b.dataset.go === tab))
@@ -109,6 +108,7 @@ function reason(pick) {
   return `${fmt(pick.pace)} median across ${pick.count} sprint problems`
 }
 function home() {
+  const course = Course.build(state)
   const s = scores(),
     next = due()[0],
     pick = recommendation()
@@ -116,13 +116,14 @@ function home() {
   page(
     `
     ${ready ? button('review:' + next, `<span>Review due · ${family(next).name}</span> Start review ${arrow}`, 'notice') : ''}
-    <section class="hero">
-      <div class="eyebrow">${clock} 120 seconds <span></span> All operations</div>
-      <h1>Two-minute sprint</h1>
-      <p>Solve as many problems as you can before time runs out.</p>
-      ${button('sprint', 'Start sprint ' + arrow, 'primary lime')}
-      ${s.length ? `<div class="record">Last score <b>${s.at(-1)}</b> &nbsp; · &nbsp; Best <b>${Math.max(...s)}</b></div>` : ''}
-    </section>
+    ${pathHero(course)}
+    ${
+      course.next
+        ? `<section class="sprint-strip"><span class="sprint-icon">${clock}</span><div><h3>Two-minute sprint</h3>
+      <p>${s.length ? 'Last score ' + s.at(-1) + ' · Best ' + Math.max(...s) : 'All four operations · 120 seconds'}</p></div>
+      ${button('sprint', 'Start sprint ' + arrow, 'outline')}</section>`
+        : ''
+    }
     <div class="row heading"><div><h2>Focused practice</h2><p>Pick an operation to learn or practice one skill.</p></div>${button('mixed', icon('M3 6h3q3 0 6 6t6 6h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3', 18) + ' Mixed set', 'outline')}</div>
     <div class="cards">${names.map((n, i) => button('op:' + i, `<div class="row"><span class="glyph g${i}">${ops[i]}</span>${arrow}</div><h3>${n}</h3><span class="example">${examples[i]}</span>`, 'card')).join('')}</div>
     ${pick && !ready ? button('lesson:' + pick.f.id, `<span>Suggested · ${pick.f.name}</span>${reason(pick)} ${arrow}`, 'notice bottom') : ''}
@@ -335,25 +336,31 @@ function report(r) {
   const focus = pick?.f || family(r.focus)
   const next =
     r.mode === 'review' && due().find((id) => state.reviews[id].due <= day())
-  const practice = focus
-    ? button(
-        'lesson:' + focus.id,
-        'Practice ' + focus.name + ' ' + arrow,
-        next ? 'outline' : 'primary',
-      )
-    : button('mixed', 'Mixed practice ' + arrow, 'primary')
+  const course = Course.build(state)
+  const skill = course.skills.find((f) => f.id === r.focus)
+  const target = skill?.complete ? course.next : skill
+  const practice = skill
+    ? button('practice:' + skill.id, 'Practice again', 'outline')
+    : focus
+      ? button(
+          'lesson:' + focus.id,
+          'Practice ' + focus.name + ' ' + arrow,
+          next ? 'outline' : 'primary',
+        )
+      : button('mixed', 'Mixed practice ' + arrow, 'primary')
   page(`${homeLink()}<section class="sheet"><div class="eyebrow">${title(r)} · ${date(r.time)}</div>
     <h1>${sprint ? r.score + ' solved' : r.mode === 'review' ? 'Review complete' : 'Practice complete'}</h1>
     ${r.interrupted ? '<p>Interrupted session. Excluded from trends and scheduling.</p>' : ''}
     <p>${checks.filter(clean).length} of ${checks.length} ${r.focus ? 'unguided focus problems' : 'completed problems'} without help or corrections${checks.length ? ' · ' + fmt(median(checks.map((i) => i.ms))) + ' median' : ''}</p>
     ${pick ? `<div class="insight"><b>Suggested now · ${pick.f.name}</b><br>${reason(pick)}</div>` : ''}
+    ${skill ? pathResult(skill, course, r) : ''}
     ${targetedResults(r)}
     ${comparison(r)}
     ${pending ? `<div class="insight">Review this skill · ${dueLabel(pending.due)}</div>` : ''}
     <div class="actions">
-      ${next ? button('review:' + next, 'Review ' + family(next).name + ' ' + arrow, 'primary') : ''}
-      ${practice}
-      ${button('sprint', sprint ? 'Sprint again' : 'Start sprint', 'outline')}
+      ${next ? button('review:' + next, 'Review ' + family(next).name + ' ' + arrow, 'primary') : target ? button(target.action, (skill.complete ? 'Continue path' : target.action.startsWith('practice:') ? 'Try again' : stepLabel(target)) + arrow, 'primary') : skill ? button('sprint', 'Start sprint ' + arrow, 'primary') : ''}
+      ${!next && target?.action === 'practice:' + r.focus ? '' : practice}
+      ${skill && !next && !target ? '' : button('sprint', sprint ? 'Sprint again' : 'Start sprint', 'outline')}
     </div></section>
     ${breakdown(r)}`)
 }
@@ -369,6 +376,7 @@ function progress() {
     state.history.length || Object.keys(state.lessons || {}).length
   page(
     `<div class="row"><h1>Progress</h1>${hasData ? button('export', 'Export data', 'outline') : ''}</div>
+    <div class="progress-course">${pathSummary(Course.build(state))}${button('path', 'View learning path ' + arrow, 'link')}</div>
     ${
       s.length
         ? `<div class="metrics">${[
@@ -417,6 +425,9 @@ function act(action) {
       break
     case 'home':
       home()
+      break
+    case 'path':
+      pathPage()
       break
     case 'progress':
       progress()
@@ -558,6 +569,7 @@ window.addEventListener('blur', () => {
 window.addEventListener('focus', () => {
   if (run) document.querySelector('#answer').focus()
   else if (currentPage === 'home') home()
+  else if (currentPage === 'path') pathPage()
   else if (currentPage === 'progress') progress()
 })
 soundIcon()

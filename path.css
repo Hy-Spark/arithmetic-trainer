@@ -1,0 +1,327 @@
+.path-hero {
+  background: #5144d6;
+  color: white;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 38px 44px;
+  border-radius: 25px;
+}
+.path-hero > div {
+  width: 64%;
+}
+.path-hero h1 {
+  font-size: clamp(34px, 4.2vw, 48px);
+  margin: 14px 0 10px;
+  text-wrap: balance;
+}
+.path-hero p {
+  color: #eeecff;
+  max-width: 490px;
+  font-size: 17px;
+}
+.path-hero .eyebrow {
+  color: #e3deff;
+}
+.path-hero .lime {
+  margin: 0;
+}
+.path-hero .actions {
+  gap: 22px;
+}
+.path-link {
+  font-size: 15px;
+  padding: 10px 0;
+  color: white;
+}
+.path-link:hover {
+  text-decoration: underline;
+}
+.route {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 36%;
+  max-height: 98%;
+  z-index: -1;
+}
+.sprint-strip,
+.progress-course {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 19px 24px;
+  margin: 18px 0;
+}
+.sprint-icon {
+  background: #f0eeff;
+  color: var(--purple);
+  border-radius: 13px;
+  padding: 11px;
+  display: grid;
+}
+.sprint-icon svg {
+  width: 26px;
+  height: 26px;
+}
+.sprint-strip p {
+  font-size: 14px;
+}
+.sprint-strip .outline {
+  margin-left: auto;
+}
+.path-page {
+  max-width: 800px;
+  margin: auto;
+}
+.path-page > h1 {
+  margin-top: 0;
+}
+.path-page .course-summary {
+  margin: 26px 0 5px;
+}
+.course-summary {
+  flex: 1;
+}
+.course-summary > .row {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.course-meter {
+  display: flex;
+  gap: 5px;
+  margin-top: 10px;
+}
+.course-meter i {
+  height: 9px;
+  border-radius: 8px;
+  flex: 1;
+  background: #e3e2ef;
+}
+.course-meter .earned {
+  background: var(--purple);
+}
+.course-meter .now {
+  background: #afa6ff;
+}
+.how summary {
+  color: var(--purple);
+  font-size: 14px;
+  padding: 10px 0;
+}
+.how p {
+  max-width: 650px;
+  font-size: 15px;
+}
+.chapter {
+  margin-top: 30px;
+  gap: 10px;
+}
+.chapter b {
+  color: var(--muted);
+  font-size: 15px;
+  white-space: nowrap;
+}
+.chapter .eyebrow,
+.skill-top .eyebrow {
+  color: var(--purple);
+  margin-bottom: 4px;
+}
+.path-page .list {
+  margin: 14px 0 24px;
+}
+.path-skill {
+  display: flex;
+  align-items: center;
+  padding: 17px 22px;
+  gap: 16px;
+  position: relative;
+}
+.path-skill + .path-skill {
+  border-top: 1px solid var(--line);
+}
+.path-skill .number {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #efeff6;
+  color: #69667e;
+  font-size: 15px;
+  font-weight: 700;
+  flex: 0 0 34px;
+  height: 34px;
+}
+.path-skill[data-status='current'] {
+  background: #f1efff;
+}
+.path-skill[data-status='current'] .number {
+  background: var(--purple);
+  color: white;
+}
+.path-skill[data-status='complete'] .number {
+  background: #e1f6d5;
+  color: #216441;
+}
+.path-skill .skill-open {
+  flex: 1;
+  text-align: left;
+  justify-content: flex-start;
+}
+.skill-open:hover strong {
+  text-decoration: underline;
+}
+.skill-open strong {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+}
+.skill-open small {
+  display: block;
+  font-weight: 450;
+  font-size: 14px;
+  margin-top: 2px;
+}
+.path-skill .primary {
+  padding: 10px 15px;
+  font-size: 15px;
+  gap: 10px;
+}
+.path-result {
+  border-left: 3px solid var(--purple);
+  padding-left: 16px;
+  margin-top: 20px;
+}
+.path-result .link {
+  padding: 4px 0;
+}
+@media (max-width: 850px) {
+  nav button {
+    padding: 9px 11px;
+  }
+  .path-hero {
+    padding: 30px;
+  }
+  .path-hero > div {
+    width: 70%;
+  }
+  .route {
+    width: 31%;
+  }
+}
+@media (max-width: 635px) {
+  header .wrap {
+    height: auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 10px 0;
+  }
+  .brand {
+    justify-self: start;
+  }
+  nav {
+    grid-column: 1/3;
+    grid-row: 2;
+    justify-content: space-between;
+    margin: 6px 0 0;
+  }
+  nav button {
+    flex: 1;
+    padding: 8px 4px;
+    font-size: 14px;
+  }
+  .sound {
+    justify-self: end;
+  }
+  .path-hero {
+    padding: 24px 20px;
+    border-radius: 20px;
+  }
+  .path-hero > div {
+    width: 100%;
+  }
+  .path-hero h1 {
+    font-size: 31px;
+    max-width: 80%;
+  }
+  .path-hero p {
+    font-size: 15px;
+    max-width: 88%;
+  }
+  .path-hero .actions {
+    gap: 5px 18px;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .route {
+    width: 37%;
+  }
+  .sprint-strip,
+  .progress-course {
+    padding: 15px;
+    gap: 10px;
+  }
+  .sprint-strip h3 {
+    font-size: 17px;
+  }
+  .sprint-strip p {
+    font-size: 13px;
+  }
+  .sprint-strip .outline {
+    padding: 10px;
+  }
+  .sprint-strip .outline svg,
+  .sprint-icon {
+    display: none;
+  }
+  .path-skill {
+    padding: 14px 12px;
+    gap: 9px;
+  }
+  .path-skill .number {
+    height: 26px;
+    flex-basis: 26px;
+    font-size: 13px;
+  }
+  .path-skill .primary,
+  .path-skill .link {
+    font-size: 13px;
+    padding: 9px 7px;
+    max-width: 80px;
+  }
+  .path-skill button svg {
+    display: none;
+  }
+  .skill-open strong {
+    font-size: 16px;
+  }
+  .skill-open small {
+    font-size: 13px;
+  }
+  .progress-course {
+    display: block;
+  }
+  .progress-course .link {
+    padding-bottom: 0;
+  }
+  .course-meter {
+    gap: 3px;
+  }
+  .skill-top .link {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 375px) {
+  .route {
+    width: 30%;
+  }
+  .path-hero .lime {
+    padding: 12px;
+    gap: 6px;
+  }
+  .path-hero p,
+  .path-hero h1 {
+    max-width: 100%;
+  }
+}

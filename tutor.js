@@ -1,17 +1,5 @@
-// Shared lesson player for the four operations. The only saved state is the
-// last independent check per level and the keys to avoid on the next attempt.
 let study
-// Changed methods must not inherit scores earned on retired lessons.
-const levelKey = (id, n) => {
-  if (id === 'subtract-facts') return 'subtract-facts:1'
-  if (
-    (id === 'multiply-place' && n === 1) ||
-    id.startsWith('add-') ||
-    id === 'subtract-place'
-  )
-    return 'columns:' + id + ':' + n
-  return id + ':' + n
-}
+const { levelKey } = Course
 const recallOnly = (id) => Lessons.levels[id].length === 0
 function skillOrder(op) {
   return families
@@ -26,7 +14,7 @@ function methodList(id) {
       const [a, b] = level.example
       return button(
         'learn:' + id + ':' + n,
-        `<div><span class="eyebrow">Level ${n + 1}${result ? ' · Last check ' + result.score + '/3' : ''}</span>
+        `<div><span class="eyebrow">Level ${n + 1}${result ? ' · Last check ' + result.score + '/3' + ((result.best ?? result.score) === 3 ? ' · Passed' : '') : ''}</span>
       <h3>${level.title}</h3><p>${a} ${family(id).op} ${b}</p></div>${arrow}`,
         'choice method-choice',
       )
@@ -56,10 +44,12 @@ function methods() {
 }
 function lesson(id) {
   const f = family(id)
+  const skill = skillById(id)
   page(`<div class="lesson-wrap">
     ${button('op:' + ops.indexOf(f.op), back + names[ops.indexOf(f.op)], 'link')}
+    <div class="row skill-top"><div class="eyebrow">Skill ${skill.number} · ${skill.complete ? 'Complete' : skill.chapter}</div>${button('path', 'View path', 'link')}</div>
     <h1>${f.name}</h1>${recallOnly(id) ? '<p>Recall each answer from memory. Use Show answer if you get stuck.</p>' : '<p>Pick a lesson or go straight to focused practice.</p><div class="list">' + methodList(id) + '</div>'}
-    <div class="practice-strip"><div><h3>Practice this skill</h3><p>12 questions · ${recallOnly(id) ? 'Direct recall' : 'One skill'} · No timer</p></div>
+    <div class="practice-strip"><div><h3>Practice this skill</h3><p>12 questions · ${skill.practiced ? 'Practice passed' : recallOnly(id) ? '9 of 12 clean · One hint allowed' : '7 of 10 unguided clean · One hint allowed'}</p></div>
     ${button('practice:' + id, 'Start practice ' + arrow, 'primary')}</div></div>`)
 }
 function workedSteps(steps, offset = 0) {
@@ -181,26 +171,31 @@ function advanceLesson() {
   if (study.stage !== 2 || study.part < 3) return renderLesson()
   const { results, id, index, guided, checks, level } = study
   const score = results.filter((r) => r.correct).length
-  state.lessons ||= {}
-  state.lessons[levelKey(id, index)] = {
-    score,
-    seen: [guided, ...checks].map(key),
-  }
+  Course.record(state, id, index, score, [guided, ...checks].map(key))
   save()
+  const course = Course.build(state)
+  const skill = course.skills.find((f) => f.id === id)
+  const target = skill.complete ? course.next : skill
   const retry = button(
     'apply',
     'Try new problems ' + arrow,
     score === 3 ? 'outline' : 'primary',
   )
-  const next =
-    index + 1 < Lessons.levels[id].length
-      ? button(
-          'learn:' + id + ':' + (index + 1),
-          'Go to level ' + (index + 2) + ' ' + arrow,
-          'primary',
-        )
-      : button('practice:' + id, 'Practice this skill ' + arrow, 'primary')
+  const next = target
+    ? button(
+        target.action,
+        (target !== skill
+          ? 'Continue path'
+          : target.action.startsWith('learn:')
+            ? 'Next lesson'
+            : 'Practice this skill') +
+          ' ' +
+          arrow,
+        'primary',
+      )
+    : button('sprint', 'Start sprint ' + arrow, 'primary')
   lessonFrame(`<h1>${score} of 3 correct</h1><p>${level.title} · First answers only</p>
+    ${score === 3 ? pathResult(skill, course) : ' <p>Get 3 of 3 to pass this check. Earlier passes are saved.</p>'}
     <div class="list">${results
       .map(
         ({
@@ -216,7 +211,8 @@ function advanceLesson() {
     const target = row.querySelector('.solution-visual')
     row.ontoggle = () => {
       if (!row.open) target.replaceChildren()
-      else if (!target.firstChild) target.innerHTML = visual(results[i].p, level)
+      else if (!target.firstChild)
+        target.innerHTML = visual(results[i].p, level)
     }
   })
 }
