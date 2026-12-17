@@ -39,6 +39,32 @@
     )
     return choices[Math.floor(Math.random() * choices.length)]
   }
+  const PRACTICE_SIZE = 12
+  // Optional practice after a lesson: only problems this lesson owns (match
+  // picks it), so the help shown for each one is the method just taught.
+  // Later entries in recent count as more recent; repeats fill in only when
+  // the fresh pool runs out, oldest first.
+  function practice(id, index, recent = []) {
+    const level = levels[id]?.[index]
+    if (!level) throw new RangeError(`Unknown lesson: ${id} ${index}`)
+    const pool = problems(id).filter((p) => match(p) === level)
+    const age = new Map(recent.map((k, at) => [k, at]))
+    const used = new Set()
+    const fresh = [],
+      repeats = []
+    for (let end = pool.length; end > 0; end--) {
+      const at = Math.floor(Math.random() * end)
+      const p = pool[at]
+      pool[at] = pool[end - 1]
+      const k = key(p)
+      if (used.has(k)) continue
+      used.add(k)
+      ;(age.has(k) ? repeats : fresh).push(p)
+      if (fresh.length === PRACTICE_SIZE) break
+    }
+    repeats.sort((x, y) => age.get(key(x)) - age.get(key(y)))
+    return fresh.concat(repeats).slice(0, PRACTICE_SIZE)
+  }
   function match(p) {
     // Prefer the more specific shortcut when the subtrahend is nearly round.
     return levels[p.family].findLast((level) => level.accepts(p))
@@ -104,5 +130,13 @@
       return `You rounded ${b} up by ${10 - (b % 10)}. Shift ${a} up by that much too.`
     return 'Try again. ' + level.why
   }
-  globalThis.Lessons = { levels, build, match, explain, another, correction }
+  globalThis.Lessons = {
+    levels,
+    build,
+    practice,
+    match,
+    explain,
+    another,
+    correction,
+  }
 })()

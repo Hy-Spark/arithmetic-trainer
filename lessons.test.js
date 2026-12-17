@@ -132,3 +132,48 @@ test('adjustment feedback distinguishes one unit, a whole group and a reversed s
   )
   assert.match(Lessons.correction(even.sample, even.level, 1, 24), /two fives/)
 })
+
+const ownPool = (id, level) =>
+  problems(id).filter((p) => Lessons.match(p) === level)
+
+test('optional practice returns 12 distinct problems owned by that lesson', () => {
+  let smallest = Infinity
+  for (const { id } of families)
+    for (const [n, level] of levels[id].entries()) {
+      const size = new Set(ownPool(id, level).map(key)).size
+      smallest = Math.min(smallest, size)
+      const set = Lessons.practice(id, n)
+      assert.equal(set.length, 12, level.title)
+      assert.equal(new Set(set.map(key)).size, 12, level.title)
+      for (const p of set) {
+        assert.equal(p.family, id)
+        assert.ok(level.accepts(p), key(p))
+        assert.equal(Lessons.match(p), level, key(p))
+      }
+    }
+  // Every lesson has room for a fixed set of 12 plus a fully fresh second set.
+  assert.ok(smallest >= 24, String(smallest))
+})
+
+test('practice avoids recent problems and reuses the oldest only when it must', () => {
+  for (const { id } of families)
+    for (const n of levels[id].keys()) {
+      const first = Lessons.practice(id, n).map(key)
+      const second = Lessons.practice(id, n, first).map(key)
+      assert.equal(second.filter((k) => first.includes(k)).length, 0)
+    }
+  const level = levels['subtract-facts'][0]
+  const all = [...new Set(ownPool('subtract-facts', level).map(key))]
+  const left = all.slice(0, 5)
+  const recent = all.slice(5) // oldest first
+  const set = Lessons.practice('subtract-facts', 0, recent).map(key)
+  assert.equal(set.length, 12)
+  assert.deepEqual(set.slice(0, 5).sort(), left.sort())
+  assert.deepEqual(set.slice(5), recent.slice(0, 7))
+})
+
+test('practice rejects lessons that do not exist', () => {
+  assert.throws(() => Lessons.practice('add-facts', 0), RangeError)
+  assert.throws(() => Lessons.practice('add-bridge', 9), RangeError)
+  assert.throws(() => Lessons.practice('nope', 0), RangeError)
+})
