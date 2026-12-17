@@ -1,17 +1,3 @@
-function diagram(p, steps) {
-  if (p.family === 'multiply-round') {
-    const round = Math.round(p.b / 10) * 10
-    const remove = round > p.b
-    const delta = remove ? '−1' : '+1'
-    const groups = Array.from(
-      { length: p.a },
-      () => `<div><span>${round}</span><b>${delta}</b></div>`,
-    ).join('')
-    return `<div class="groups" aria-hidden="true">${groups}</div>
-      <p class="group-caption">${remove ? 'Remove' : 'Add'} one per group. That’s ${remove ? '−' : '+'}${p.a} in total.</p>`
-  }
-  return ''
-}
 function jumpScene(p, steps) {
   const jumps = steps.slice(0, -1).map((s) => s.answer)
   let position = p.b
@@ -46,7 +32,8 @@ function visual(p, method) {
   if (method?.visual === 'jumps') scene = jumpScene(p, method.steps(p))
   else if (method?.visual === 'shift') scene = shiftScene(p)
   else if (p.op === '+' || p.op === '−') scene = globalThis.Columns?.render(p)
-  else if (p.family === 'multiply-round') scene = diagram(p)
+  else if (p.op === '×') scene = globalThis.ProductMotion?.render(p)
+  else if (p.op === '÷') scene = globalThis.DivisionMotion?.render(p)
   if (!scene) return ''
   return `<div class="motion"><div class="scene">${scene}</div>
     <button class="link replay" type="button" data-go="replay" aria-label="Replay animation for ${expression(p)}">${matchMedia('(prefers-reduced-motion: reduce)').matches ? 'Play animation' : '↻ Replay'}</button></div>`
