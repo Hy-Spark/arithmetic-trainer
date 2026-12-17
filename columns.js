@@ -1,4 +1,5 @@
-// Place-value columns for addition and subtraction. render() returns static markup whose
+// Place-value columns for sums, differences and single-digit multipliers.
+// render() returns static markup whose
 // motion is pure CSS (columns.css), so inserting fresh markup replays it and reduced
 // motion shows the finished written working. No script, ids, styles or network in the output.
 ;(() => {
@@ -42,11 +43,11 @@
   function normalize(p) {
     if (!p || typeof p !== 'object') throw new TypeError('Columns needs a problem object')
     const op = p.op === '-' ? '−' : p.op
-    if (op !== '+' && op !== '−') return null
+    if (op !== '+' && op !== '−' && !(op === '×' && p.family === 'multiply-place' && p.a < 10 && p.b > 12 && p.b < 100)) return null
     const { a, b } = p
     if (![a, b].every((v) => Number.isSafeInteger(v) && v >= 0 && v < MAX))
       throw new RangeError(`Columns supports whole numbers below ${MAX}`)
-    const answer = op === '+' ? a + b : a - b
+    const answer = op === '+' ? a + b : op === '×' ? a * b : a - b
     if (answer < 0 || answer >= MAX) throw new RangeError(`${a} ${op} ${b} is outside the supported range`)
     if (p.answer !== undefined && p.answer !== answer)
       throw new RangeError(`${a} ${op} ${b} is ${answer}, not ${p.answer}`)
@@ -59,8 +60,9 @@
     const speed = options.speed ?? 1
     if (!(speed > 0 && Number.isFinite(speed))) throw new RangeError('speed must be a positive number')
     const { a, b, op, answer } = q
-    const A = digits(a)
-    const B = digits(b)
+    const multiply = op === '×'
+    const A = digits(multiply ? b : a)
+    const B = digits(multiply ? a : b)
     const R = digits(answer)
     const ncol = Math.max(A.length, B.length, R.length)
 
@@ -151,6 +153,7 @@
     put('ink', () => {
       const cx = PAD + W * 0.55
       const cy = mid(bY(), BIG)
+      if (multiply) return `<path class="qc-op" d="M${cx - 7} ${cy - 7}l14 14m0 -14l-14 14"/>`
       const v = op === '+' ? `M${n2(cx)} ${n2(cy - 9)}V${n2(cy + 9)}` : ''
       return `<path class="qc-op" d="M${n2(cx - 9)} ${n2(cy)}H${n2(cx + 9)}${v}"/>`
     })
@@ -160,31 +163,39 @@
     B.forEach((d, c) => put('ink', () => text(X(c), bY(), d, BIG, 'qc-digit')))
 
     let t = T.lead
-    if (op === '+') {
+    if (op === '+' || multiply) {
       const last = Math.max(A.length, B.length) - 1
       let carry = null
       for (let c = 0; c <= last; c++) {
         const terms = []
         const sources = []
-        if (A[c] !== undefined) terms.push(A[c]), sources.push(at(c, 0, String(A[c])))
-        if (B[c] !== undefined) terms.push(B[c]), sources.push(below(c))
-        if (carry) terms.push(1), sources.push(carry)
+        if (multiply) {
+          terms.push(a * A[c])
+          sources.push(below(0), at(c, 0, String(A[c])))
+        } else {
+          if (A[c] !== undefined) terms.push(A[c]), sources.push(at(c, 0, String(A[c])))
+          if (B[c] !== undefined) terms.push(B[c]), sources.push(below(c))
+        }
+        if (carry) terms.push(Number(carry.text)), sources.push(carry)
         const sum = terms.reduce((x, y) => x + y, 0)
         const tf = t + T.focus
         sources.forEach((s, i) => fly(s, c, tf + i * T.stagger))
         const tm = tf + T.fly + T.stagger * (sources.length - 1)
         pop(c, sum % 10, tm)
-        let words = terms.length === 1 ? `bring down ${sum}.` : `${terms.join(' + ')} = ${sum}.`
+        let words = multiply
+          ? `${a} × ${A[c]}${carry ? ' + ' + carry.text : ''} = ${sum}.`
+          : terms.length === 1 ? `bring down ${sum}.` : `${terms.join(' + ')} = ${sum}.`
+        const higher = Math.floor(sum / 10)
         let tEnd = tm + T.pop + T.hold
         let pillEnd = tEnd - 0.25
         carry = null
         if (sum >= 10 && c === last) {
-          pop(c + 1, 1, tm)
-          words += ` That makes 1 ${place(c + 1, 1)} and ${sum % 10} ${place(c, sum % 10)}.`
+          pop(c + 1, higher, tm)
+          words += ` That makes ${higher} ${place(c + 1, higher)} and ${sum % 10} ${place(c, sum % 10)}.`
         } else if (sum >= 10) {
           const tc = tm + T.carryWait
-          carry = carryUp(c + 1, tm, tc)
-          words += ` Keep ${sum % 10} ${place(c, sum % 10)} and move 1 ${place(c + 1, 1)} to the ${place(c + 1)}.`
+          carry = carryUp(c + 1, tm, tc, String(higher))
+          words += ` Keep ${sum % 10} ${place(c, sum % 10)} and move ${higher} ${place(c + 1, higher)} to the ${place(c + 1)}.`
           pillEnd = tc
           tEnd = tc + T.carry + 0.3
         }
@@ -270,18 +281,18 @@
     cellRect(0, R.length - 1, 'qc-result', [{ k: 'fade', t: finish, d: 0.45 }])
     const total = finish + T.end
 
-    function carryUp(col, tm, tc) {
+    function carryUp(col, tm, tc, digit) {
       lay.L = Math.max(lay.L, 1)
       record.carries.push(col)
-      record.notes[col].push({ level: 1, text: '1' })
+      record.notes[col].push({ level: 1, text: digit })
       put('fx', () =>
-        wrap(text(X(col), slotY(1), '1', SMALL, 'qc-new'), [
+        wrap(text(X(col), slotY(1), digit, SMALL, 'qc-new'), [
           { k: 'bowx', t: tc, d: T.carry, b: -W * 0.4 },
           { k: 'y', t: tc, d: T.carry, dy: mid(ansY(), BIG) - mid(slotY(1), SMALL), e: 'cubic-bezier(.55,0,.25,1)' },
           { k: 'grow', t: tc, d: T.carry, s: BIG / SMALL },
           { k: 'on', t: tm, d: T.pop },
         ]))
-      return { col, text: '1', size: SMALL, x: () => X(col), y: () => slotY(1) }
+      return { col, text: digit, size: SMALL, x: () => X(col), y: () => slotY(1) }
     }
     // One unit of the next place travels across to land as the 1 of a two-digit note.
     function chip(src, dest, td) {

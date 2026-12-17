@@ -55,6 +55,21 @@
   }
   function correction(p, level, part, value) {
     const { a, b, answer } = p
+    if (p.family === 'multiply-place' && a !== 2 && b % 10) {
+      const product = a * (b % 10)
+      const carry = Math.floor(product / 10)
+      if (carry && part === 0 && value === product % 10)
+        return 'That’s the digit to keep. Enter the full product of the ones first.'
+      if (carry && part === 1 && value === a * Math.floor(b / 10))
+        return `Include the ${carry} carried from ${product} after you multiply the tens.`
+    }
+    if (p.family === 'divide-chunks' && answer % 10) {
+      const tens = Math.floor(answer / 10) * 10
+      if (part === 0 && value === tens)
+        return `That’s the number of groups of ${b}. How many groups of ${10 * b} fit?`
+      if (part === 2 && value === answer % 10)
+        return `That gives the ones. Include the ${tens} groups you already found.`
+    }
     if (p.family === 'add-bridge') {
       const ones = (a % 10) + (b % 10)
       if (part === 0 && value === ones % 10)

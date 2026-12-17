@@ -80,7 +80,7 @@ test("practice uses the teaching method matched to each expression", (context) =
     [2, 12, 12, 38, "multiply-by-ten", "12 × 38 = (10 × 38) + (2 × 38) = 380 + 76 = 456."],
     [2, 12, 7, 49, "multiply-round", "49 × 7 = (50 × 7) − 7 = 350 − 7 = 343."],
     [2, 12, 7, 41, "multiply-round", "41 × 7 = (40 × 7) + 7 = 280 + 7 = 287."],
-    [2, 12, 7, 46, "multiply-place", "7 × 40 = 280. 7 × 6 = 42. Add to get 322."],
+    [2, 12, 7, 46, "multiply-place", "7 × 6 = 42. 7 × 4 + 4 = 32. 7 × 46 = 322."],
     [3, 12, 7, 8, "divide-facts", "56 ÷ 7 = 8."],
     [3, 12, 5, 37, "divide-by-five-ten", "Double 185 to get 370, then divide by 10 to get 37."],
     [3, 12, 7, 46, "divide-chunks", "280 ÷ 7 = 40. 42 ÷ 7 = 6. 40 + 6 = 46."],

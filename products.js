@@ -30,14 +30,9 @@
         accepts: (p) => p.family === "multiply-by-ten" && p.a === 9,
         steps({ b, answer }) {
           const ten = 10 * b;
-          const tens = tensPart(b);
-          const ones = b % 10;
-          const subtract = ones === 0
-            ? `${ten} − ${b} = ${answer}`
-            : `${ten} − ${tens} = ${ten - tens} and ${ten - tens} − ${ones} = ${answer}`;
           return [
             step(`What is 10 × ${b}?`, ten, `10 × ${b} = ${ten}.`),
-            step(`Take away one ${b}. What is 9 × ${b}?`, answer, `${subtract}, so 9 × ${b} = ${answer}.`),
+            step(`Take away one ${b}. What is 9 × ${b}?`, answer, `${ten} − ${b} = ${answer}, so 9 × ${b} = ${answer}.`),
           ];
         },
       },
@@ -87,17 +82,23 @@
         },
       },
       {
-        title: "Split into tens and ones",
-        why: "Break the larger number into tens and ones, multiply each part, then add the two products. The tens part uses the round-ten move from level 1.",
+        title: "Multiply from the ones",
+        why: "Multiply the ones first. Keep the last digit, then add any carry to the product of the tens.",
         example: [7, 46],
         accepts: (p) => p.family === "multiply-place" && p.a !== 2 && p.b % 10 !== 0,
         steps({ a, b, answer }) {
-          const tens = tensPart(b);
           const ones = b % 10;
+          const tens = Math.floor(b / 10);
+          const product = a * ones;
+          const carry = Math.floor(product / 10);
+          const high = a * tens + carry;
           return [
-            step(`Split ${b} into ${tens} + ${ones}. What is ${a} × ${tens}?`, a * tens, `${a} × ${tens / 10} = ${a * tens / 10}, so ${a} × ${tens} = ${a * tens}.`),
-            step(`What is ${a} × ${ones}?`, a * ones, `${a} × ${ones} = ${a * ones}.`),
-            step(`Add the two parts. What is ${a} × ${b}?`, answer, `${a * tens} + ${a * ones} = ${answer}, so ${a} × ${b} = ${answer}.`),
+            step("Multiply the ones. What is the full product?", product,
+              `${a} × ${ones} = ${product}. Keep ${product % 10}${carry ? " and carry " + carry : ""}.`),
+            step("Multiply the tens and include any carry. How many tens?", high,
+              `${a} × ${tens}${carry ? " + " + carry : ""} = ${high}.`),
+            step(`Read the digits together. What is ${a} × ${b}?`, answer,
+              `${high * 10} + ${product % 10} = ${answer}, so ${a} × ${b} = ${answer}.`),
           ];
         },
       },
@@ -164,8 +165,8 @@
         },
       },
       {
-        title: "Take out a tens chunk, then the rest",
-        why: "Take out as many tens of the divisor as fit, divide what is left, then add the two quotients. The tens chunk divides just like level 1.",
+        title: "Find the tens, then the ones",
+        why: "Find how many groups of ten fit. The remainder gives the ones through a single table fact.",
         example: [322, 7],
         // Skip quotients equal to their own leftover (45 ÷ 3 leaves 15), which
         // would make the middle step look like the answer.

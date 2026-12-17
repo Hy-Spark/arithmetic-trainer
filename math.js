@@ -37,6 +37,10 @@
     const tens = tensPart(b);
     const ones = b % 10;
     if (ones === 0) return `${a} × ${b / 10} = ${answer / 10}, then multiply by 10 to get ${answer}.`;
+    if (a !== 2) {
+      const carry = Math.floor(a * ones / 10);
+      return `${a} × ${ones} = ${a * ones}. ${a} × ${tens / 10}${carry ? " + " + carry : ""} = ${Math.floor(answer / 10)}. ${a} × ${b} = ${answer}.`;
+    }
     return `${a} × ${tens} = ${a * tens}. ${a} × ${ones} = ${a * ones}. Add to get ${answer}.`;
   }
 
@@ -130,8 +134,8 @@
       {
         id: "multiply-place",
         name: "Multiply tens and ones",
-        tip: "Multiply the tens and the ones separately, then add the products.",
-        example: "7 × 46 = (7 × 40) + (7 × 6) = 280 + 42 = 322",
+        tip: "Multiply the ones. Add any carry to the product of the tens.",
+        example: "7 × 6 = 42. Keep 2. Then 7 × 4 + 4 = 32, giving 322.",
         explain: multiplyByPlace,
       },
     ],
@@ -148,7 +152,7 @@
       {
         id: "divide-by-five-ten",
         name: "Divide by 5 or 10",
-        tip: "For ÷5, double first, then divide by ten. For ÷10, shift one place right.",
+        tip: "For ÷5, double and divide by ten in the easier order. For ÷10, drop the final zero.",
         example: "185 ÷ 5 = 370 ÷ 10 = 37",
         matches: ({ b }) => b === 5 || b === 10,
         explain: ({ a, b, answer }) => b === 5

@@ -33,7 +33,7 @@ For a small gap, use it directly if you see it. For 93 − 89, counting up four 
 | --- | --- | --- |
 | Multiply by 9–12 | How far from ten? | For 9 × 38 take 38 from 380. For 11 × 38 add 38. For 12 × 38 add 76. |
 | Round a factor | A factor ends in 9 or 1 | 7 × 49 is 350 − 7. For 7 × 51 add 7 instead. |
-| Multiply tens and ones | Whole tens or a two-digit factor | 7 × 40 is 28 tens. For 7 × 46 add 42 to 280. |
+| Multiply tens and ones | Whole tens or a two-digit factor | 7 × 40 is 28 tens. For 7 × 46, recall 7 × 6 = 42. Keep 2 and carry 4. Then 7 × 4 + 4 = 32 tens, giving 322. |
 | Double a larger number | A single ×2 | 2 × 47 is 80 + 14 = 94. Use one doubling for ×12 as well. |
 | Divide by 5 | The dividend ends in 5 or 0 | For 185 ÷ 5 double first, then divide 370 by 10. For 240 ÷ 5 take 24 tens and double to get 48. |
 | Divide in chunks | Find a large multiple with an easy remainder | 280 ÷ 7 is 40. For 322 ÷ 7 use those 40 groups and 6 more from 42. |

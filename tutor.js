@@ -4,7 +4,7 @@ let study
 // Changed methods must not inherit scores earned on retired lessons.
 const levelKey = (id, n) => {
   if (id === 'subtract-facts') return 'subtract-facts:1'
-  if (id.startsWith('add-') || id === 'subtract-place')
+  if ((id === 'multiply-place' && n === 1) || id.startsWith('add-') || id === 'subtract-place')
     return 'columns:' + id + ':' + n
   return id + ':' + n
 }
@@ -92,7 +92,7 @@ function renderLesson() {
     const steps = workedSteps(level.steps(sample))
     lessonFrame(`<h1>${level.title}</h1><p>${level.why}</p>
       <div class="blackboard"><div class="row"><h2>${expression(sample)}</h2>${button('another', 'New example', 'link')}</div>
-      ${scene}${level.visual ? '<details><summary>Written steps</summary>' + steps + '</details>' : steps}</div>
+      ${scene}${scene ? '<details><summary>Written steps</summary>' + steps + '</details>' : steps}</div>
       <div class="actions">${button('guide', 'Try the steps ' + arrow, 'primary')}${button('apply', 'Skip to check', 'link')}</div>`)
     return
   }

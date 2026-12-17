@@ -146,7 +146,7 @@ test("guided steps follow each method on representative problems", () => {
     ["multiply-round", 0, [6, 99], [600, 594]],
     ["multiply-round", 1, [6, 41], [240, 246]],
     ["multiply-place", 0, [7, 40], [28, 280]],
-    ["multiply-place", 1, [7, 46], [280, 42, 322]],
+    ["multiply-place", 1, [7, 46], [42, 32, 322]],
     ["multiply-place", 2, [2, 47], [80, 14, 94]],
     ["multiply-place", 2, [2, 68], [120, 16, 136]],
     ["divide-by-five-ten", 0, [185, 5], [370, 37]],
@@ -179,9 +179,9 @@ test("each level's steps carry the method's defining relationship throughout its
   check("multiply-round", 0, ({ a, b, answer }, [round]) => round === a * (b + 1) && round - answer === a && (b + 1) % 10 === 0);
   check("multiply-round", 1, ({ a, b, answer }, [round]) => round === a * (b - 1) && answer - round === a && (b - 1) % 10 === 0);
 
-  // Place value: tens then ones, and the parts add to the product.
+  // Round tens, a column product, and doubling by parts.
   check("multiply-place", 0, ({ a, b }, [digits, answer]) => digits === a * (b / 10) && answer === 10 * digits);
-  check("multiply-place", 1, ({ a, b }, [tens, ones, answer]) => tens === a * (b - b % 10) && ones === a * (b % 10) && tens + ones === answer);
+  check("multiply-place", 1, ({ a, b }, [ones, tens, answer]) => ones === a * (b % 10) && tens === a * Math.floor(b / 10) + Math.floor(ones / 10) && tens * 10 + ones % 10 === answer);
   check("multiply-place", 2, ({ a, b }, [tens, ones, answer]) =>
     a === 2 && b > 12 && tens === 2 * (b - b % 10) && ones === 2 * (b % 10) && tens + ones === answer);
 
