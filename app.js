@@ -1,253 +1,423 @@
-const {families, random, hint, key} = MathKit
-const {day, median, suggest, schedule, setFor} = Planner
+const { families, random, hint, key } = MathKit
+const { day, median, suggest, schedule, setFor } = Planner
 const ops = ['+', '−', '×', '÷']
-const names = ['Addition','Subtraction','Multiplication','Division']
-const examples = ['47 + 38','83 − 49','7 × 48','336 ÷ 7']
+const names = ['Addition', 'Subtraction', 'Multiplication', 'Division']
+const examples = ['47 + 38', '83 − 49', '7 × 48', '336 ÷ 7']
 const main = document.querySelector('main')
 const sound = document.querySelector('.sound')
 const warning = document.querySelector('#warning')
 const storage = 'quickstudy.1'
-let state = {history:[],reviews:{},sound:false}
+let state = { history: [], reviews: {}, sound: false }
 let canSave = true
-try { state = JSON.parse(localStorage.getItem(storage)) || state }
-catch { canSave = false; warning.textContent = 'Local history unavailable. This session will stay in memory.' }
-function save(){
-  if (!canSave) return
-  try { localStorage.setItem(storage,JSON.stringify(state)) }
-  catch { warning.textContent = 'Couldn’t save locally. Export your progress before closing.' }
+try {
+  state = JSON.parse(localStorage.getItem(storage)) || state
+} catch {
+  canSave = false
+  warning.textContent =
+    'Local history unavailable. This session will stay in memory.'
 }
-const icon = (d,size=20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`
+function save() {
+  if (!canSave) return
+  try {
+    localStorage.setItem(storage, JSON.stringify(state))
+  } catch {
+    warning.textContent =
+      'Couldn’t save locally. Export your progress before closing.'
+  }
+}
+const icon = (d, size = 20) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`
 const arrow = icon('M4 12h16m-7-7 7 7-7 7')
 const back = icon('M20 12H4m7 7-7-7 7-7')
-const clock = icon('M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18M12 7v5l3 2',17)
-const family = id => families.find(f=>f.id===id)
-const fmt = ms => (ms/1000).toFixed(2)+' s'
-const clean = i => !i.hint && !i.cue && !i.edits && !i.error && !i.timeout
-const title = r => r.mode==='sprint'?'Two-minute sprint':r.focus?family(r.focus).name:'Mixed practice'
-const date = time => new Date(time).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})
-const scores = () => state.history.filter(r=>r.mode==='sprint'&&!r.interrupted).map(r=>r.score)
-const button = (go,label,cls='') => `<button class="${cls}" data-go="${go}">${label}</button>`
-const homeLink = () => button('home', back+' Training','link')
+const clock = icon('M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18M12 7v5l3 2', 17)
+const family = (id) => families.find((f) => f.id === id)
+const fmt = (ms) => (ms / 1000).toFixed(2) + ' s'
+const clean = (i) => !i.hint && !i.cue && !i.edits && !i.error && !i.timeout
+const title = (r) =>
+  r.mode === 'sprint'
+    ? 'Two-minute sprint'
+    : r.focus
+      ? family(r.focus).name
+      : 'Mixed practice'
+const date = (time) =>
+  new Date(time).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+const scores = () =>
+  state.history
+    .filter((r) => r.mode === 'sprint' && !r.interrupted)
+    .map((r) => r.score)
+const button = (go, label, cls = '') =>
+  `<button class="${cls}" data-go="${go}">${label}</button>`
+const homeLink = () => button('home', back + ' Training', 'link')
 let run, timer, audio, currentPage
-function soundIcon(){
-  sound.innerHTML = icon('M3 9v6h4l5 4V5L7 9H3Z '+(state.sound?'M16 8q4 4 0 8M19 5q7 7 0 14':'M16 10l5 5m0-5-5 5'))
-  sound.title = state.sound?'Mute sound':'Enable sound'
-  sound.setAttribute('aria-label',sound.title)
+function soundIcon() {
+  sound.innerHTML = icon(
+    'M3 9v6h4l5 4V5L7 9H3Z ' +
+      (state.sound ? 'M16 8q4 4 0 8M19 5q7 7 0 14' : 'M16 10l5 5m0-5-5 5'),
+  )
+  sound.title = state.sound ? 'Mute sound' : 'Enable sound'
+  sound.setAttribute('aria-label', sound.title)
 }
-function beep(){
+function beep() {
   if (!state.sound || !window.AudioContext) return
   audio ||= new AudioContext()
-  const o=audio.createOscillator(), g=audio.createGain()
-  o.frequency.value=740
-  g.gain.value=.045
-  g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.09)
-  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime+.1)
+  const o = audio.createOscillator(),
+    g = audio.createGain()
+  o.frequency.value = 740
+  g.gain.value = 0.045
+  g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.09)
+  o.connect(g).connect(audio.destination)
+  o.start()
+  o.stop(audio.currentTime + 0.1)
 }
-function page(html,name='train'){
-  currentPage=name
-  document.body.classList.toggle('playing',name==='play')
-  document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',i===Number(name==='progress')))
-  main.innerHTML=html
-  window.scrollTo(0,0)
+function page(html, name = 'train') {
+  currentPage = name
+  document.body.classList.toggle('playing', name === 'play')
+  document
+    .querySelectorAll('nav button')
+    .forEach((b, i) =>
+      b.classList.toggle('active', i === Number(name === 'progress')),
+    )
+  main.innerHTML = html
+  window.scrollTo(0, 0)
 }
-function due(){
-  return Object.keys(state.reviews).sort((a,b)=>state.reviews[a].due-state.reviews[b].due)
+function due() {
+  return Object.keys(state.reviews).sort(
+    (a, b) => state.reviews[a].due - state.reviews[b].due,
+  )
 }
-function home(){
-  const s=scores(), next=due()[0], pick=suggest(state.history)
-  const ready=next && state.reviews[next].due<=day()
-  page(`
-    ${ready?button('review:'+next,`<span>Review due · ${family(next).name}</span> Start review ${arrow}`,'notice'):''}
+function home() {
+  const s = scores(),
+    next = due()[0],
+    pick = suggest(state.history)
+  const ready = next && state.reviews[next].due <= day()
+  page(
+    `
+    ${ready ? button('review:' + next, `<span>Review due · ${family(next).name}</span> Start review ${arrow}`, 'notice') : ''}
     <section class="hero">
       <div class="eyebrow">${clock} 120 seconds <span></span> All operations</div>
       <h1>Two-minute sprint</h1>
       <p>Solve as many problems as you can before time runs out.</p>
-      ${button('sprint','Start sprint '+arrow,'primary lime')}
-      ${s.length?`<div class="record">Last score <b>${s.at(-1)}</b> &nbsp; · &nbsp; Best <b>${Math.max(...s)}</b></div>`:''}
+      ${button('sprint', 'Start sprint ' + arrow, 'primary lime')}
+      ${s.length ? `<div class="record">Last score <b>${s.at(-1)}</b> &nbsp; · &nbsp; Best <b>${Math.max(...s)}</b></div>` : ''}
     </section>
-    <div class="row heading"><div><h2>Focused practice</h2><p>Pick an operation for a short, untimed set.</p></div>${button('mixed',icon('M3 6h3q3 0 6 6t6 6h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3',18)+' Mixed set','outline')}</div>
-    <div class="cards">${names.map((n,i)=>button('op:'+i,`<div class="row"><span class="glyph g${i}">${ops[i]}</span>${arrow}</div><h3>${n}</h3><span class="example">${examples[i]}</span>`,'card')).join('')}</div>
-    ${pick&&!ready?button('lesson:'+pick.f.id,`<span>Suggested · ${pick.f.name}</span>${fmt(pick.pace)} median across ${pick.count} sprint problems ${arrow}`,'notice bottom'):''}
-    <footer>${icon('M3 5h18v12H3zM8 21h8m-4-4v4',17)} Progress saved in this browser</footer>`,'home')
+    <div class="row heading"><div><h2>Focused practice</h2><p>Pick an operation for a short, untimed set.</p></div>${button('mixed', icon('M3 6h3q3 0 6 6t6 6h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3', 18) + ' Mixed set', 'outline')}</div>
+    <div class="cards">${names.map((n, i) => button('op:' + i, `<div class="row"><span class="glyph g${i}">${ops[i]}</span>${arrow}</div><h3>${n}</h3><span class="example">${examples[i]}</span>`, 'card')).join('')}</div>
+    ${pick && !ready ? button('lesson:' + pick.f.id, `<span>Suggested · ${pick.f.name}</span>${fmt(pick.pace)} median across ${pick.count} sprint problems ${arrow}`, 'notice bottom') : ''}
+    <footer>${icon('M3 5h18v12H3zM8 21h8m-4-4v4', 17)} Progress saved in this browser</footer>`,
+    'home',
+  )
 }
-function choose(index){
-  const list=families.filter(f=>f.op===ops[index])
+function choose(index) {
+  const list = families.filter((f) => f.op === ops[index])
   page(`${homeLink()}<h1>${names[index]}</h1><p>Choose a method. Each set has 12 problems, with other operations mixed in toward the end.</p>
-    <div class="list">${list.map(f=>button('lesson:'+f.id,`<div><h3>${f.name}</h3><p>${f.example}</p></div>${arrow}`,'choice')).join('')}</div>`)
+    <div class="list">${list.map((f) => button('lesson:' + f.id, `<div><h3>${f.name}</h3><p>${f.example}</p></div>${arrow}`, 'choice')).join('')}</div>`)
 }
-function lesson(id){
-  const f=family(id)
+function lesson(id) {
+  const f = family(id)
   page(`${homeLink()}<section class="sheet"><div class="eyebrow">Practice · 12 problems</div><h1>${f.name}</h1><p>${f.tip}</p><div class="worked">${f.example}</div>
-  ${button('practice:'+id,'Start practice '+arrow,'primary')}<p class="muted">Two guided problems, then try it on your own.</p></section>`)
+  ${button('practice:' + id, 'Start practice ' + arrow, 'primary')}<p class="muted">Two guided problems, then try it on your own.</p></section>`)
 }
-function start(mode,focus){
-  const sprint = mode==='sprint'
-  run={mode,focus,time:Date.now(),items:[],score:0,interrupted:false}
-  if(!sprint) run.queue=setFor(focus,mode==='review',state)
-  page(`<div class="row bar">${button('exit',icon('M6 6l12 12M18 6 6 18')+' End','link')}<b>${sprint?'Two-minute sprint':mode==='review'?'Review':title(run)}</b><span id="count"></span></div>
+function start(mode, focus) {
+  const sprint = mode === 'sprint'
+  run = {
+    mode,
+    focus,
+    time: Date.now(),
+    items: [],
+    score: 0,
+    interrupted: false,
+  }
+  if (!sprint) run.queue = setFor(focus, mode === 'review', state)
+  page(
+    `<div class="row bar">${button('exit', icon('M6 6l12 12M18 6 6 18') + ' End', 'link')}<b>${sprint ? 'Two-minute sprint' : mode === 'review' ? 'Review' : title(run)}</b><span id="count"></span></div>
   <div class="track"><div></div></div>
   <section class="arena"><div id="timer"></div><div class="sum"><label for="answer"></label><input id="answer" autocomplete="off" inputmode="numeric" type="text" maxlength="8" spellcheck="false"></div>
-  <div id="help"></div><p class="muted">Correct answers advance automatically.</p></section>`,'play')
-  const input=document.querySelector('#answer')
-  input.oninput=answer
-  input.onpaste=e=>e.preventDefault()
-  input.ondrop=e=>e.preventDefault()
-  input.onkeydown=e=>{if(e.key==='Enter'&&input.value!==String(run.item.answer))input.select()}
-  run.deadline=performance.now()+120000
-  run.endTime=Date.now()+120000
+  <div id="help"></div><p class="muted">Correct answers advance automatically.</p></section>`,
+    'play',
+  )
+  const input = document.querySelector('#answer')
+  input.oninput = answer
+  input.onpaste = (e) => e.preventDefault()
+  input.ondrop = (e) => e.preventDefault()
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter' && input.value !== String(run.item.answer))
+      input.select()
+  }
+  run.deadline = performance.now() + 120000
+  run.endTime = Date.now() + 120000
   nextItem()
-  if(sprint){ tick(); timer=setInterval(tick,50) }
-}
-const left = () => Math.min(run.deadline-performance.now(),run.endTime-Date.now())
-function tick(){
-  const ms=left()
-  if(ms<=0) return finish()
-  const seconds=Math.ceil(ms/1000)
-  document.querySelector('#timer').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
-  document.querySelector('.track div').style.width=ms/1200+'%'
-}
-function nextItem(){
-  const n=run.score, sprint=run.mode==='sprint'
-  const p=sprint?random():run.queue[n]
-  const cue=run.mode==='practice'&&n<2
-  run.item={...p, cue, edits:0}
-  document.querySelector('#count').textContent=sprint?'Score '+n:(n+1)+' / 12'
-  if(!sprint)document.querySelector('.track div').style.width=(n+1)/12*100+'%'
-  document.querySelector('.sum label').textContent=`${p.a} ${p.op} ${p.b} =`
-  const input=document.querySelector('#answer')
-  input.value=''; input.className=''; input.focus()
-  document.querySelector('#help').innerHTML=sprint?'':(cue?`<p>${n===0?firstStep(p):family(p.family).tip}</p>`:'')+button('hint','Show hint','link')
-  run.start=performance.now()
-}
-function firstStep({family:id,a,b,answer}) {
-  const tens = n => n - n%10
-  switch(id){
-    case 'multiply-round': return `Start with ${a} × ${Math.round(b/10)*10}. Adjust by one group of ${a}.`
-    case 'multiply-by-ten': return `Start with 10 × ${b}. How many groups of ${b} change?`
-    case 'multiply-place': return `Start with ${a} × ${tens(b)}. Then add ${a} × ${b%10}.`
-    case 'divide-chunks': return `Take out ${tens(answer)*b} first. How many groups of ${b} are left?`
-    case 'add-bridge': return `Move ${10-a%10} from ${b} to ${a} to make ${a+10-a%10}.`
-    case 'subtract-bridge': return `How far from ${b} to ${Math.ceil(b/10)*10}? Then count on to ${a}.`
-    case 'subtract-facts': return `${b} + ? = ${a}`
-    case 'divide-facts': return `${b} × ? = ${a}`
-    default: return family(id).tip
+  if (sprint) {
+    tick()
+    timer = setInterval(tick, 50)
   }
 }
-function answer(e){
-  const input=e.target, i=run.item
-  if(run.mode==='sprint'&&left()<=0) return finish()
-  const elapsed=Math.round(performance.now()-run.start)
-  input.value=input.value.replace(/\D/g,'')
-  if(e.inputType?.startsWith('delete'))i.edits++
-  if(input.value)i.first??=elapsed
-  const bad=!String(i.answer).startsWith(input.value)
-  if(bad)i.error=true
-  input.classList.toggle('bad',bad && run.mode!=='sprint')
-  if(input.value!==String(i.answer))return
-  i.ms=elapsed
-  run.items.push(i); run.score++
+const left = () =>
+  Math.min(run.deadline - performance.now(), run.endTime - Date.now())
+function tick() {
+  const ms = left()
+  if (ms <= 0) return finish()
+  const seconds = Math.ceil(ms / 1000)
+  document.querySelector('#timer').textContent =
+    Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+  document.querySelector('.track div').style.width = ms / 1200 + '%'
+}
+function nextItem() {
+  const n = run.score,
+    sprint = run.mode === 'sprint'
+  const p = sprint ? random() : run.queue[n]
+  const cue = run.mode === 'practice' && n < 2
+  run.item = { ...p, cue, edits: 0 }
+  document.querySelector('#count').textContent = sprint
+    ? 'Score ' + n
+    : n + 1 + ' / 12'
+  if (!sprint)
+    document.querySelector('.track div').style.width =
+      ((n + 1) / 12) * 100 + '%'
+  document.querySelector('.sum label').textContent = `${p.a} ${p.op} ${p.b} =`
+  const input = document.querySelector('#answer')
+  input.value = ''
+  input.className = ''
+  input.focus()
+  document.querySelector('#help').innerHTML = sprint
+    ? ''
+    : (cue ? `<p>${n === 0 ? firstStep(p) : family(p.family).tip}</p>` : '') +
+      button('hint', 'Show hint', 'link')
+  run.start = performance.now()
+}
+function firstStep({ family: id, a, b, answer }) {
+  const tens = (n) => n - (n % 10)
+  switch (id) {
+    case 'multiply-round':
+      return `Start with ${a} × ${Math.round(b / 10) * 10}. Adjust by one group of ${a}.`
+    case 'multiply-by-ten':
+      return `Start with 10 × ${b}. How many groups of ${b} change?`
+    case 'multiply-place':
+      return `Start with ${a} × ${tens(b)}. Then add ${a} × ${b % 10}.`
+    case 'divide-chunks':
+      return `Take out ${tens(answer) * b} first. How many groups of ${b} are left?`
+    case 'add-bridge':
+      return `Move ${10 - (a % 10)} from ${b} to ${a} to make ${a + 10 - (a % 10)}.`
+    case 'subtract-bridge':
+      return `How far from ${b} to ${Math.ceil(b / 10) * 10}? Then count on to ${a}.`
+    case 'subtract-facts':
+      return `${b} + ? = ${a}`
+    case 'divide-facts':
+      return `${b} × ? = ${a}`
+    default:
+      return family(id).tip
+  }
+}
+function answer(e) {
+  const input = e.target,
+    i = run.item
+  if (run.mode === 'sprint' && left() <= 0) return finish()
+  const elapsed = Math.round(performance.now() - run.start)
+  input.value = input.value.replace(/\D/g, '')
+  if (e.inputType?.startsWith('delete')) i.edits++
+  if (input.value) i.first ??= elapsed
+  const bad = !String(i.answer).startsWith(input.value)
+  if (bad) i.error = true
+  input.classList.toggle('bad', bad && run.mode !== 'sprint')
+  if (input.value !== String(i.answer)) return
+  i.ms = elapsed
+  run.items.push(i)
+  run.score++
   beep()
-  if(run.score===run.queue?.length)finish()
+  if (run.score === run.queue?.length) finish()
   else nextItem()
 }
-function finish(){
+function finish() {
   clearInterval(timer)
-  if(run.mode==='sprint')run.items.push({...run.item,timeout:true,ms:Math.max(0,Math.round(run.deadline-run.start))})
-  const {mode,focus,time,items,score,interrupted}=run
-  const result={mode,focus,time,items,score,interrupted}
-  run=null
-  schedule(state.reviews,result)
+  if (run.mode === 'sprint')
+    run.items.push({
+      ...run.item,
+      timeout: true,
+      ms: Math.max(0, Math.round(run.deadline - run.start)),
+    })
+  const { mode, focus, time, items, score, interrupted } = run
+  const result = { mode, focus, time, items, score, interrupted }
+  run = null
+  schedule(state.reviews, result)
   state.history.push(result)
   save()
   report(result)
 }
-function comparison(r){
-  if(r.mode!=='review'||r.interrupted)return ''
-  const prev=state.history.slice(0,state.history.indexOf(r)).reverse().find(p=>p.focus===r.focus&&!p.interrupted)
-  if(!prev)return ''
-  const gap=day(r.time)-day(prev.time)
-  const stats=session=>{
-    const items=session.items.filter(i=>i.family===r.focus&&!i.cue)
-    return `${items.filter(clean).length}/${items.length} clean · ${fmt(median(items.map(i=>i.ms)))} median`
+function comparison(r) {
+  if (r.mode !== 'review' || r.interrupted) return ''
+  const prev = state.history
+    .slice(0, state.history.indexOf(r))
+    .reverse()
+    .find((p) => p.focus === r.focus && !p.interrupted)
+  if (!prev) return ''
+  const gap = day(r.time) - day(prev.time)
+  const stats = (session) => {
+    const items = session.items.filter((i) => i.family === r.focus && !i.cue)
+    return `${items.filter(clean).length}/${items.length} clean · ${fmt(median(items.map((i) => i.ms)))} median`
   }
-  return `<div class="insight"><b>Previous set · ${gap} day${gap===1?'':'s'} ago</b><br>${stats(prev)}</div>`
+  return `<div class="insight"><b>Previous set · ${gap} day${gap === 1 ? '' : 's'} ago</b><br>${stats(prev)}</div>`
 }
-function report(r){
-  const sprint=r.mode==='sprint', pick=sprint&&suggest(state.history)
-  const done=r.items.filter(i=>!i.timeout)
-  const checks=done.filter(i=>!i.cue&&(!r.focus||i.family===r.focus))
-  const pending=r.focus&&state.reviews[r.focus]
-  const focus=pick?.f || family(r.focus)
+function report(r) {
+  const sprint = r.mode === 'sprint',
+    pick = sprint && suggest(state.history)
+  const done = r.items.filter((i) => !i.timeout)
+  const checks = done.filter(
+    (i) => !i.cue && (!r.focus || i.family === r.focus),
+  )
+  const pending = r.focus && state.reviews[r.focus]
+  const focus = pick?.f || family(r.focus)
   page(`${homeLink()}<section class="sheet"><div class="eyebrow">${title(r)} · ${date(r.time)}</div>
-    <h1>${sprint?r.score+' solved':r.mode==='review'?'Review complete':'Practice complete'}</h1>
-    ${r.interrupted?'<p>Interrupted session. Excluded from trends and scheduling.</p>':''}
-    <p>${checks.filter(clean).length} of ${checks.length} ${r.focus?'unguided focus problems':'completed problems'} without help or corrections${checks.length?' · '+fmt(median(checks.map(i=>i.ms)))+' median':''}</p>
-    ${pick?`<div class="insight">Try <b>${pick.f.name}</b>. Across recent sprints, these took a median of ${fmt(pick.pace)} over ${pick.count} problems.</div>`:''}
+    <h1>${sprint ? r.score + ' solved' : r.mode === 'review' ? 'Review complete' : 'Practice complete'}</h1>
+    ${r.interrupted ? '<p>Interrupted session. Excluded from trends and scheduling.</p>' : ''}
+    <p>${checks.filter(clean).length} of ${checks.length} ${r.focus ? 'unguided focus problems' : 'completed problems'} without help or corrections${checks.length ? ' · ' + fmt(median(checks.map((i) => i.ms))) + ' median' : ''}</p>
+    ${pick ? `<div class="insight">Try <b>${pick.f.name}</b>. Across recent sprints, these took a median of ${fmt(pick.pace)} over ${pick.count} problems.</div>` : ''}
     ${comparison(r)}
-    ${pending?`<div class="insight">Next review · ${dueLabel(pending.due)}</div>`:''}
-    <div class="actions">${focus?button('lesson:'+focus.id,'Practice '+focus.name+' '+arrow,'primary'):button('mixed','Mixed practice '+arrow,'primary')}${button('sprint',sprint?'Sprint again':'Start sprint','outline')}</div></section>
+    ${pending ? `<div class="insight">Next review · ${dueLabel(pending.due)}</div>` : ''}
+    <div class="actions">${focus ? button('lesson:' + focus.id, 'Practice ' + focus.name + ' ' + arrow, 'primary') : button('mixed', 'Mixed practice ' + arrow, 'primary')}${button('sprint', sprint ? 'Sprint again' : 'Start sprint', 'outline')}</div></section>
     <h2>Problem breakdown</h2><p>Select a problem to see the method.</p>
-    <div class="list">${r.items.map(i=>`<details><summary>${i.a} ${i.op} ${i.b} = ${i.answer}<small>${i.timeout?'Time up':i.hint?'Hint':i.error||i.edits?'Corrected':i.cue?'Guided':'Clean'} · ${fmt(i.ms)}</small></summary><p>${hint(i)}</p></details>`).join('')}</div>`)
+    <div class="list">${r.items.map((i) => `<details><summary>${i.a} ${i.op} ${i.b} = ${i.answer}<small>${i.timeout ? 'Time up' : i.hint ? 'Hint' : i.error || i.edits ? 'Corrected' : i.cue ? 'Guided' : 'Clean'} · ${fmt(i.ms)}</small></summary><p>${hint(i)}</p></details>`).join('')}</div>`)
 }
-function dueLabel(d){
-  const n=d-day()
-  return n<=0?'Due now':n===1?'Tomorrow':'In '+n+' days'
+function dueLabel(d) {
+  const n = d - day()
+  return n <= 0 ? 'Due now' : n === 1 ? 'Tomorrow' : 'In ' + n + ' days'
 }
-function progress(){
-  const s=scores(), reviews=due(), last=s.slice(-5)
-  page(`<div class="row"><h1>Progress</h1>${state.history.length?button('export','Export data','outline'):''}</div>
-    ${s.length?`<div class="metrics">${[['Latest sprint',s.at(-1)],['Personal best',Math.max(...s)],['Median · last '+last.length,median(last)]].map(([k,v])=>`<div>${k}<h2>${v}</h2></div>`).join('')}</div>
-    <div class="graph" aria-label="Recent sprint scores, oldest first">${s.slice(-14).map(v=>`<div style="height:${Math.max(3,80*v/Math.max(1,...s))}%"><b>${v}</b></div>`).join('')}</div>`:'<p>Finish a two-minute sprint to start tracking scores.</p>'}
-    ${reviews.length?`<h2>Spaced review</h2><div class="list">${reviews.map(id=>button((state.reviews[id].due<=day()?'review:':'lesson:')+id,`<b>${family(id).name}</b><small>${dueLabel(state.reviews[id].due)}</small>${arrow}`,'choice')).join('')}</div>`:''}
-    <h2>Session history</h2><div class="list">${state.history.map((r,i)=>button('report:'+i,`<div><b>${r.mode==='review'?'Review · ':''}${title(r)}</b><p>${date(r.time)}${r.interrupted?' · Interrupted':''}</p></div><small>${r.mode==='sprint'?r.score+' solved':r.items.filter(clean).length+' clean of '+r.score}</small>${arrow}`,'choice')).reverse().join('')||'<p>Your completed sessions will appear here.</p>'+button('home','Go to training '+arrow,'primary')}</div>
-    ${state.history.length?button('reset','Clear local data','link'):''}`,'progress')
+function progress() {
+  const s = scores(),
+    reviews = due(),
+    last = s.slice(-5)
+  page(
+    `<div class="row"><h1>Progress</h1>${state.history.length ? button('export', 'Export data', 'outline') : ''}</div>
+    ${
+      s.length
+        ? `<div class="metrics">${[
+            ['Latest sprint', s.at(-1)],
+            ['Personal best', Math.max(...s)],
+            ['Median · last ' + last.length, median(last)],
+          ]
+            .map(([k, v]) => `<div>${k}<h2>${v}</h2></div>`)
+            .join('')}</div>
+    <div class="graph" aria-label="Recent sprint scores, oldest first">${s
+      .slice(-14)
+      .map(
+        (v) =>
+          `<div style="height:${Math.max(3, (80 * v) / Math.max(1, ...s))}%"><b>${v}</b></div>`,
+      )
+      .join('')}</div>`
+        : '<p>Finish a two-minute sprint to start tracking scores.</p>'
+    }
+    ${reviews.length ? `<h2>Spaced review</h2><div class="list">${reviews.map((id) => button((state.reviews[id].due <= day() ? 'review:' : 'lesson:') + id, `<b>${family(id).name}</b><small>${dueLabel(state.reviews[id].due)}</small>${arrow}`, 'choice')).join('')}</div>` : ''}
+    <h2>Session history</h2><div class="list">${
+      state.history
+        .map((r, i) =>
+          button(
+            'report:' + i,
+            `<div><b>${r.mode === 'review' ? 'Review · ' : ''}${title(r)}</b><p>${date(r.time)}${r.interrupted ? ' · Interrupted' : ''}</p></div><small>${r.mode === 'sprint' ? r.score + ' solved' : r.items.filter(clean).length + ' clean of ' + r.score}</small>${arrow}`,
+            'choice',
+          ),
+        )
+        .reverse()
+        .join('') ||
+      '<p>Your completed sessions will appear here.</p>' +
+        button('home', 'Go to training ' + arrow, 'primary')
+    }</div>
+    ${state.history.length ? button('reset', 'Clear local data', 'link') : ''}`,
+    'progress',
+  )
 }
-function act(action){
-  const [go,arg]=action.split(':')
-  switch(go){
-    case 'sound': state.sound=!state.sound; soundIcon(); save(); beep(); break
-    case 'home': home(); break
-    case 'progress': progress(); break
-    case 'op': choose(Number(arg)); break
-    case 'lesson': lesson(arg); break
-    case 'sprint': case 'mixed': case 'practice': case 'review': start(go,arg); break
+function act(action) {
+  const [go, arg] = action.split(':')
+  switch (go) {
+    case 'sound':
+      state.sound = !state.sound
+      soundIcon()
+      save()
+      beep()
+      break
+    case 'home':
+      home()
+      break
+    case 'progress':
+      progress()
+      break
+    case 'op':
+      choose(Number(arg))
+      break
+    case 'lesson':
+      lesson(arg)
+      break
+    case 'sprint':
+    case 'mixed':
+    case 'practice':
+    case 'review':
+      start(go, arg)
+      break
     case 'hint':
-      run.item.hint=true
-      document.querySelector('#help').textContent=hint(run.item)
+      run.item.hint = true
+      document.querySelector('#help').textContent = hint(run.item)
       document.querySelector('#answer').focus()
       break
     case 'exit':
-      clearInterval(timer); run=null; home(); break
-    case 'report': report(state.history[Number(arg)]); break
+      clearInterval(timer)
+      run = null
+      home()
+      break
+    case 'report':
+      report(state.history[Number(arg)])
+      break
     case 'export': {
-      const a=document.createElement('a')
-      a.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}))
-      a.download='quickstudy-'+Date.now()+'.json'; a.click()
-      setTimeout(()=>URL.revokeObjectURL(a.href),5000); break
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(state)], { type: 'application/json' }),
+      )
+      a.download = 'quickstudy-' + Date.now() + '.json'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+      break
     }
     case 'reset':
-      if(confirm('Permanently clear all sessions and review dates in this browser?')){
-        state.history=[]; state.reviews={}; save(); progress()
+      if (
+        confirm(
+          'Permanently clear all sessions and review dates in this browser?',
+        )
+      ) {
+        state.history = []
+        state.reviews = {}
+        save()
+        progress()
       }
   }
 }
-document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-go]')
-  if(b) act(b.dataset.go)
-  else if(run)document.querySelector('#answer').focus()
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-go]')
+  if (b) act(b.dataset.go)
+  else if (run) document.querySelector('#answer').focus()
 })
-document.addEventListener('keydown',e=>{
-  if(e.repeat)return
-  if(e.key==='Escape'){if(run)act('exit');else home()}
-  if(e.key==='Enter'&&!run&&e.target===document.body)main.querySelector('.primary')?.click()
-  if(run&&e.key==='?'&&run.mode!=='sprint') {e.preventDefault();act('hint')}
+document.addEventListener('keydown', (e) => {
+  if (e.repeat) return
+  if (e.key === 'Escape') {
+    if (run) act('exit')
+    else home()
+  }
+  if (e.key === 'Enter' && !run && e.target === document.body)
+    main.querySelector('.primary')?.click()
+  if (run && e.key === '?' && run.mode !== 'sprint') {
+    e.preventDefault()
+    act('hint')
+  }
 })
-document.addEventListener('visibilitychange',()=>{if(run&&document.hidden)run.interrupted=true})
-window.addEventListener('blur',()=>{if(run)run.interrupted=true})
-window.addEventListener('focus',()=>{
-  if(run)document.querySelector('#answer').focus()
-  else if(currentPage==='home')home()
-  else if(currentPage==='progress')progress()
+document.addEventListener('visibilitychange', () => {
+  if (run && document.hidden) run.interrupted = true
+})
+window.addEventListener('blur', () => {
+  if (run) run.interrupted = true
+})
+window.addEventListener('focus', () => {
+  if (run) document.querySelector('#answer').focus()
+  else if (currentPage === 'home') home()
+  else if (currentPage === 'progress') progress()
 })
 soundIcon()
 home()
