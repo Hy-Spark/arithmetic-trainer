@@ -26,8 +26,9 @@ const { chromium } = require('playwright-core'),
     }
     await page.setViewportSize({ width: 390, height: 844 })
     await click('op:2')
-    await page.locator('.choice').first().click()
+    await click('lesson:multiply-facts')
     await page.locator('.primary').click()
+    assert.equal(await page.locator('#help').innerText(), 'Show answer')
     await click('hint')
     await page.keyboard.type('0')
     await page.keyboard.press('Backspace')
@@ -67,9 +68,9 @@ const { chromium } = require('playwright-core'),
     }
     const product = {
       a: 7,
-      b: 49,
+      b: 59,
       op: '×',
-      answer: 343,
+      answer: 413,
       family: 'multiply-round',
       ms: 3500,
     }
@@ -96,13 +97,14 @@ const { chromium } = require('playwright-core'),
     const rows = page.locator('details')
     assert.equal(await rows.last().locator('[data-go^="drill:"]').count(), 0)
     await rows.nth(1).locator('summary').click()
-    assert.equal(
-      await rows.nth(1).locator('[data-go="learn:multiply-round:0"]').count(),
-      1,
-    )
+    await click('learn:multiply-round:0:0:1')
+    assert.equal(await page.locator('.blackboard h2').innerText(), '7 × 59')
+    await click('progress')
+    await click('report:0')
+    await rows.nth(1).locator('summary').click()
     await click('drill:0:1')
     for (let n = 0; n < 12; n++) {
-      assert.notEqual(await page.locator('label').innerText(), '7 × 49 =')
+      assert.notEqual(await page.locator('label').innerText(), '7 × 59 =')
       await solve()
     }
     assert.equal(await page.locator('.targets').count(), 0)

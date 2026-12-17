@@ -25,12 +25,39 @@ const path = require('node:path')
     const levels = await page
       .locator('.method-choice')
       .evaluateAll((btns) => btns.map((b) => b.dataset.go))
-    assert.equal(levels.length, 26)
+    assert.equal(levels.length, 20)
+    assert.ok(
+      !levels.some((action) => /:(add|multiply|divide)-facts:/.test(action)),
+    )
+    assert.equal(levels[0], 'learn:add-bridge:0')
     for (const [i, action] of levels.entries()) {
       const [_, id, n] = action.split(':')
       await page.setViewportSize({ width: i % 2 ? 360 : 1280, height: 810 })
       await click(action)
       assert.ok((await page.locator('.equations li').count()) >= 2)
+      const example = page.locator('.blackboard h2')
+      const original = await example.innerText()
+      if (action === 'learn:add-bridge:1') {
+        assert.equal(original, '68 + 39')
+        const written = await page.locator('.equations').textContent()
+        assert.ok(written.includes('8 + 9 = 17'))
+        assert.match(written, /6 \+ 3 \+ 1 = 10/)
+      }
+      if (/:(add|subtract)-/.test(action)) {
+        const scene = page.locator('.scene')
+        const prior = await scene.innerHTML()
+        assert.ok(
+          await scene.evaluate(
+            (el) => el.getAnimations({ subtree: true }).length > 0,
+          ),
+          action,
+        )
+        await click('replay')
+        assert.equal(await scene.innerHTML(), prior)
+        await click('another')
+        assert.notEqual(await example.innerText(), original)
+        assert.notEqual(await scene.innerHTML(), prior)
+      }
       await click('guide')
       const expected = await page.evaluate(() =>
         study.level.steps(study.guided).map((s) => s.answer),
@@ -49,6 +76,7 @@ const path = require('node:path')
         await page.keyboard.press('Enter')
       }
       for (let j = 0; j < 3; j++) {
+        assert.equal(await page.locator('.motion').count(), 0)
         const question = await page.locator('.exercise h1').innerText()
         const [a, op, b] = question.split(' ')
         const result = {
@@ -84,13 +112,23 @@ const path = require('node:path')
       )
     }
     await page.reload()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await click('methods')
+    await click('learn:add-bridge:1')
+    assert.equal(
+      await page
+        .locator('.scene')
+        .evaluate((el) => el.getAnimations({ subtree: true }).length),
+      0,
+    )
+    assert.equal(await page.locator('.replay').isVisible(), false)
     await click('methods')
     assert.equal(
       await page
         .locator('.method-choice')
         .filter({ hasText: 'Last check' })
         .count(),
-      26,
+      20,
     )
     await click('progress')
     assert.equal(await page.locator('[data-go^="report:"]').count(), 0)
@@ -105,7 +143,7 @@ const path = require('node:path')
       0,
     )
     console.log(
-      '26 lesson paths passed in Edge, including retry, scores and reset.',
+      '20 lesson paths passed in Edge, including retry, scores and reset.',
     )
   } finally {
     await browser.close()

@@ -131,9 +131,9 @@ function home() {
   )
 }
 function choose(index) {
-  const list = families.filter((f) => f.op === ops[index])
-  page(`${homeLink()}<h1>${names[index]}</h1><p>Choose a skill for two lessons and a focused 12-question set.</p>
-    <div class="list">${list.map((f) => button('lesson:' + f.id, `<div><h3>${f.name}</h3><p>${f.example}</p></div>${arrow}`, 'choice')).join('')}</div>`)
+  const list = skillOrder(ops[index])
+  page(`${homeLink()}<h1>${names[index]}</h1><p>Choose a skill to learn a method or practice 12 questions.</p>
+    <div class="list">${list.map((f) => button('lesson:' + f.id, `<div><h3>${f.name}</h3><p>${recallOnly(f.id) ? 'Recall only · ' : ''}${f.example}</p></div>${arrow}`, 'choice')).join('')}</div>`)
 }
 function start(mode, focus, pinned) {
   const sprint = mode === 'sprint'
@@ -183,7 +183,7 @@ function nextItem() {
   const n = run.score,
     sprint = run.mode === 'sprint'
   const p = sprint ? random() : run.queue[n]
-  const cue = run.mode === 'practice' && n < 2
+  const cue = run.mode === 'practice' && n < 2 && !recallOnly(p.family)
   run.item = { ...p, cue, edits: 0 }
   document.querySelector('#count').textContent = sprint
     ? 'Score ' + n
@@ -198,33 +198,9 @@ function nextItem() {
   input.focus()
   document.querySelector('#help').innerHTML = sprint
     ? ''
-    : (cue
-        ? `<p>${Lessons.match(p)?.title || (n === 0 ? firstStep(p) : family(p.family).tip)}</p>`
-        : '') + button('hint', 'Show hint', 'link')
+    : (cue ? `<p>${Lessons.match(p)?.title || family(p.family).tip}</p>` : '') +
+      button('hint', recallOnly(p.family) ? 'Show answer' : 'Show hint', 'link')
   run.start = performance.now()
-}
-function firstStep({ family: id, a, b, answer }) {
-  const tens = (n) => n - (n % 10)
-  switch (id) {
-    case 'multiply-round':
-      return `Start with ${a} × ${Math.round(b / 10) * 10}. Adjust by one group of ${a}.`
-    case 'multiply-by-ten':
-      return `Start with 10 × ${b}. How many groups of ${b} change?`
-    case 'multiply-place':
-      return `Start with ${a} × ${tens(b)}. Then add ${a} × ${b % 10}.`
-    case 'divide-chunks':
-      return `Take out ${tens(answer) * b} first. How many groups of ${b} are left?`
-    case 'add-bridge':
-      return `Move ${10 - (a % 10)} from ${b} to ${a} to make ${a + 10 - (a % 10)}.`
-    case 'subtract-bridge':
-      return `How far from ${b} to ${Math.ceil(b / 10) * 10}? Then count on to ${a}.`
-    case 'subtract-facts':
-      return `${b} + ? = ${a}`
-    case 'divide-facts':
-      return `${b} × ? = ${a}`
-    default:
-      return family(id).tip
-  }
 }
 function answer(e) {
   const input = e.target,
@@ -285,7 +261,11 @@ function breakdown(r) {
             'learn:' +
               i.family +
               ':' +
-              Lessons.levels[i.family].indexOf(method),
+              Lessons.levels[i.family].indexOf(method) +
+              ':' +
+              session +
+              ':' +
+              index,
             'Learn this method',
             'link',
           )
@@ -300,7 +280,7 @@ function breakdown(r) {
             ? 'Guided'
             : 'Clean'
     const action =
-      r.mode === 'sprint' && !i.timeout
+      r.mode === 'sprint' && !i.timeout && MathKit.trainable(i)
         ? button(
             `drill:${session}:${index}`,
             (family(i.family).fact
@@ -310,7 +290,7 @@ function breakdown(r) {
           )
         : ''
     return `<details><summary><span>${expression(i)} = ${i.answer}</span><small>${status} · ${fmt(i.ms)}</small></summary>
-      <div class="method"><b>${method?.title || family(i.family).name}</b><p>${Lessons.explain(i)}</p>${action || teach ? `<div class="method-actions">${teach}${action}</div>` : ''}</div></details>`
+      <div class="method"><b>${method?.title || family(i.family).name}</b><p>${Lessons.explain(i)}</p>${visual(i, method)}${action || teach ? `<div class="method-actions">${teach}${action}</div>` : ''}</div></details>`
   })
   return `<h2>Problem breakdown</h2><p>${r.mode === 'sprint' && r.score ? 'Open a problem to see the method or start a 12-problem set.' : 'Open a problem to see the method.'}</p>
     <div class="list">${rows.join('')}</div>`
@@ -427,7 +407,7 @@ function progress() {
   )
 }
 function act(action) {
-  const [go, arg, index] = action.split(':')
+  const [go, arg, index, session, item] = action.split(':')
   switch (go) {
     case 'sound':
       state.sound = !state.sound
@@ -457,7 +437,11 @@ function act(action) {
       break
     }
     case 'learn':
-      beginLesson(arg, Number(index))
+      beginLesson(arg, Number(index), state.history[session]?.items[item])
+      break
+    case 'another':
+      study.sample = Lessons.another(study)
+      renderLesson()
       break
     case 'guide':
       study.stage = 1
@@ -485,7 +469,11 @@ function act(action) {
       break
     case 'hint':
       run.item.hint = true
-      document.querySelector('#help').textContent = Lessons.explain(run.item)
+      document.querySelector('#help').innerHTML =
+        visual(run.item, Lessons.match(run.item)) +
+        '<p>' +
+        Lessons.explain(run.item) +
+        '</p>'
       document.querySelector('#answer').focus()
       break
     case 'exit':
@@ -522,7 +510,11 @@ function act(action) {
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]')
-  if (b) act(b.dataset.go)
+  if (b?.dataset.go === 'replay') {
+    const stage = b.closest('.motion').querySelector('.scene')
+    stage.replaceWith(stage.cloneNode(true))
+    if (run) document.querySelector('#answer').focus()
+  } else if (b) act(b.dataset.go)
   else if (run) document.querySelector('#answer').focus()
 })
 document.addEventListener('keydown', (e) => {

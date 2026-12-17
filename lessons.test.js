@@ -10,9 +10,12 @@ const { levels, build } = Lessons
 test('only procedural skills have lessons and all levels have valid steps', () => {
   assert.deepEqual(Object.keys(levels).sort(), families.map((f) => f.id).sort())
   for (const { id } of families) {
-    const recall = ['add-facts','multiply-facts','divide-facts'].includes(id)
-    assert.equal(levels[id].length===0,recall)
-    assert.equal(new Set(levels[id].map(l=>l.title)).size,levels[id].length)
+    const recall = ['add-facts', 'multiply-facts', 'divide-facts'].includes(id)
+    assert.equal(levels[id].length === 0, recall)
+    assert.equal(
+      new Set(levels[id].map((l) => l.title)).size,
+      levels[id].length,
+    )
     for (const level of levels[id]) {
       assert.ok(level.title && level.why)
       const pool = problems(id).filter((p) => level.accepts(p))
@@ -39,6 +42,9 @@ test('example, guided question and checks are distinct, in-level and fresh on re
     for (const [n, level] of levels[id].entries()) {
       const { sample, guided, checks } = build(id, n)
       const seen = [sample, guided, ...checks].map(key)
+      const extra = Lessons.another({ id, level, sample, guided, checks })
+      assert.ok(level.accepts(extra))
+      assert.ok(!seen.includes(key(extra)))
       assert.deepEqual([sample.a, sample.b], level.example)
       assert.equal(new Set(seen).size, 5)
       const retry = build(id, n, seen)
