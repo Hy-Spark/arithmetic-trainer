@@ -195,7 +195,9 @@
         } else if (sum >= 10) {
           const tc = tm + T.carryWait
           carry = carryUp(c + 1, tm, tc, String(higher))
-          words += ` Keep ${sum % 10} ${place(c, sum % 10)} and move ${higher} ${place(c + 1, higher)} to the ${place(c + 1)}.`
+          words += multiply
+            ? ` Keep ${sum % 10} and carry ${higher}.`
+            : ` Keep ${sum % 10} ${place(c, sum % 10)} and move ${higher} ${place(c + 1, higher)} to the ${place(c + 1)}.`
           pillEnd = tc
           tEnd = tc + T.carry + 0.3
         }

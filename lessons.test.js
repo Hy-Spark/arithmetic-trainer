@@ -89,17 +89,25 @@ test('subtraction hints match the animation and flag a forgotten borrow', () => 
 })
 
 test('column multiplication moves the actual carry and keeps the units digit', () => {
-  for (const p of problems('multiply-place').filter(levels['multiply-place'][1].accepts)) {
+  for (const p of problems('multiply-place').filter(
+    levels['multiply-place'][1].accepts,
+  )) {
     const plan = Columns.plan(p)
     const [ones, high] = Lessons.match(p).steps(p)
     assert.equal(plan.answerDigits, String(p.answer))
-    assert.equal(Number(plan.notes[1][0]?.text ?? 0), Math.floor(ones.answer / 10))
+    assert.equal(
+      Number(plan.notes[1][0]?.text ?? 0),
+      Math.floor(ones.answer / 10),
+    )
     assert.ok(plan.steps[1].includes('= ' + high.answer + '.'))
   }
 })
 test('feedback identifies the missing carry or omitted quotient tens', () => {
   const m = build('multiply-place', 1)
-  assert.match(Lessons.correction(m.sample, m.level, 1, 28), /4 carried from 42/)
+  assert.match(
+    Lessons.correction(m.sample, m.level, 1, 28),
+    /4 carried from 42/,
+  )
   const d = build('divide-chunks', 1)
   assert.match(Lessons.correction(d.sample, d.level, 2, 6), /40 groups/)
 })

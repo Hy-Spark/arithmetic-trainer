@@ -4,7 +4,11 @@ let study
 // Changed methods must not inherit scores earned on retired lessons.
 const levelKey = (id, n) => {
   if (id === 'subtract-facts') return 'subtract-facts:1'
-  if ((id === 'multiply-place' && n === 1) || id.startsWith('add-') || id === 'subtract-place')
+  if (
+    (id === 'multiply-place' && n === 1) ||
+    id.startsWith('add-') ||
+    id === 'subtract-place'
+  )
     return 'columns:' + id + ':' + n
   return id + ':' + n
 }

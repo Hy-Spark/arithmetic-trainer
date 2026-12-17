@@ -73,15 +73,6 @@
   --start: 1.4s;
   margin-bottom: 8px;
 }
-.scene .groups {
-  margin: auto;
-}
-.scene .groups b {
-  animation: appear-step 0.55s ease-out 0.8s both;
-}
-.scene .group-caption {
-  animation: appear-step 0.5s ease-out 1.5s both;
-}
 @keyframes draw-jump {
   from {
     stroke-dashoffset: 1;
