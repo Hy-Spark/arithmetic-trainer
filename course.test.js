@@ -11,6 +11,23 @@ const evidence = {
 }
 const build = (s) => Course.build(s, evidence)
 
+test('every subtraction straddling 100 uses the two direct distances, even when the answer is 100', () => {
+  let count = 0
+  for (const f of MathKit.families.filter((f) => f.op === '−')) {
+    for (const p of MathKit.problems(f.id)) {
+      if (p.a <= 100 || p.b >= 100) continue
+      const method = Lessons.match(p)
+      assert.equal(method, Lessons.levels['subtract-bridge'][1])
+      assert.deepEqual(
+        method.steps(p).map((s) => s.answer),
+        [100 - p.b, p.a - 100, p.answer],
+      )
+      count++
+    }
+  }
+  assert.equal(count, 4949)
+})
+
 test('all 13 skills appear once, with each method followed by focused practice', () => {
   const s = empty()
   const { skills } = build(s)

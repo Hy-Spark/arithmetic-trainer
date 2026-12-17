@@ -289,9 +289,17 @@ function comparison(r) {
   }
   return `<div class="insight"><b>Previous set · ${gap} day${gap === 1 ? '' : 's'} ago</b><br>${stats(prev)}</div>`
 }
+// Older sprints classified differences of exactly 100 as matching columns.
+// Keep recorded results intact while using today's method for the walkthrough.
+function solutionItem(item) {
+  return item?.family === 'subtract-place' && item.a > 100 && item.b < 100
+    ? { ...item, family: 'subtract-bridge' }
+    : item
+}
 function breakdown(r) {
   const session = state.history.indexOf(r)
-  const rows = r.items.map((i, index) => {
+  const rows = r.items.map((original, index) => {
+    const i = solutionItem(original)
     const method = Lessons.match(i)
     const teach = method
       ? button(
@@ -523,7 +531,7 @@ function act(action) {
       start('practice', arg, null, Number(index))
       break
     case 'drill': {
-      const item = state.history[arg].items[index]
+      const item = solutionItem(state.history[arg].items[index])
       start('practice', item.family, item)
       break
     }
@@ -581,7 +589,9 @@ main.addEventListener(
   (event) => {
     const row = event.target
     if (!row.matches('details[data-problem]')) return
-    const p = state.history[row.dataset.session]?.items[row.dataset.problem]
+    const p = solutionItem(
+      state.history[row.dataset.session]?.items[row.dataset.problem],
+    )
     row.querySelector('.solution-visual').innerHTML =
       row.open && p ? visual(p, Lessons.match(p)) : ''
   },

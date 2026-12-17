@@ -18,7 +18,7 @@ function jumpScene(p, steps) {
   return `<svg class="jump-scene" viewBox="0 0 360 128" role="img" aria-label="From ${p.b} to ${p.a}, add ${jumps.join(' then ')}.">
   <path d="M12 81H348" stroke="#bdb6ec" stroke-width="2"/>
   <circle cx="24" cy="81" r="4"/><text x="24" y="108">${p.b}</text>${arcs}</svg>
-  <div class="motion-total" style="--start:${jumps.length * 1.25 + 0.15}s">${jumps.join(' + ')} = ${p.answer}</div>`
+  <div class="motion-total" style="--start:${jumps.length * 1.25 + 0.15}s">${jumps.length === 1 ? expression(p) : jumps.join(' + ')} = ${p.answer}</div>`
 }
 function visual(p, method, options) {
   if (!MathKit.trainable(p) || recallOnly(p.family)) return ''

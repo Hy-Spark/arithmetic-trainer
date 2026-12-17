@@ -99,10 +99,10 @@
       },
       {
         id: "subtract-bridge",
-        name: "Subtract across a ten or hundred",
+        name: "Borrow or count to 100",
         tip: "Below 100, borrow one ten. From 100 up, count up to 100 and then on to the first number.",
         example: "144 − 67 = 33 + 44 = 77. Count from 67 to 100, then to 144.",
-        matches: ({ a, b }) => a % 10 < b % 10 || a % 100 < b % 100,
+        matches: ({ a, b }) => (a >= 100 && b < 100) || a % 10 < b % 10,
         explain: (p) => p.a < 100 ? borrow(p) : countUp(p, 100),
       },
       {
