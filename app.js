@@ -76,11 +76,15 @@ function beep() {
 function page(html, name = 'train') {
   currentPage = name
   document.body.classList.toggle('playing', name === 'play')
+  const tab =
+    name === 'progress'
+      ? 'progress'
+      : ['methods', 'tutor'].includes(name)
+        ? 'methods'
+        : 'home'
   document
     .querySelectorAll('nav button')
-    .forEach((b, i) =>
-      b.classList.toggle('active', i === Number(name === 'progress')),
-    )
+    .forEach((b) => b.classList.toggle('active', b.dataset.go === tab))
   main.innerHTML = html
   window.scrollTo(0, 0)
 }
@@ -119,7 +123,7 @@ function home() {
       ${button('sprint', 'Start sprint ' + arrow, 'primary lime')}
       ${s.length ? `<div class="record">Last score <b>${s.at(-1)}</b> &nbsp; · &nbsp; Best <b>${Math.max(...s)}</b></div>` : ''}
     </section>
-    <div class="row heading"><div><h2>Focused practice</h2><p>Pick an operation for a short, untimed set.</p></div>${button('mixed', icon('M3 6h3q3 0 6 6t6 6h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3', 18) + ' Mixed set', 'outline')}</div>
+    <div class="row heading"><div><h2>Focused practice</h2><p>Pick an operation to learn or practice one skill.</p></div>${button('mixed', icon('M3 6h3q3 0 6 6t6 6h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3', 18) + ' Mixed set', 'outline')}</div>
     <div class="cards">${names.map((n, i) => button('op:' + i, `<div class="row"><span class="glyph g${i}">${ops[i]}</span>${arrow}</div><h3>${n}</h3><span class="example">${examples[i]}</span>`, 'card')).join('')}</div>
     ${pick && !ready ? button('lesson:' + pick.f.id, `<span>Suggested · ${pick.f.name}</span>${reason(pick)} ${arrow}`, 'notice bottom') : ''}
     <footer>${icon('M3 5h18v12H3zM8 21h8m-4-4v4', 17)} Progress saved in this browser</footer>`,
@@ -128,13 +132,8 @@ function home() {
 }
 function choose(index) {
   const list = families.filter((f) => f.op === ops[index])
-  page(`${homeLink()}<h1>${names[index]}</h1><p>Choose a method. Each set has 12 problems, with other operations mixed in toward the end.</p>
+  page(`${homeLink()}<h1>${names[index]}</h1><p>Choose a skill for two lessons and a focused 12-question set.</p>
     <div class="list">${list.map((f) => button('lesson:' + f.id, `<div><h3>${f.name}</h3><p>${f.example}</p></div>${arrow}`, 'choice')).join('')}</div>`)
-}
-function lesson(id) {
-  const f = family(id)
-  page(`${homeLink()}<section class="sheet"><div class="eyebrow">Practice · 12 problems</div><h1>${f.name}</h1><p>${f.tip}</p><div class="worked">${f.example}</div>
-  ${button('practice:' + id, 'Start practice ' + arrow, 'primary')}<p class="muted">Two guided problems, then try it on your own.</p></section>`)
 }
 function start(mode, focus, pinned) {
   const sprint = mode === 'sprint'
@@ -373,8 +372,10 @@ function progress() {
   const s = scores(),
     reviews = due(),
     last = s.slice(-5)
+  const hasData =
+    state.history.length || Object.keys(state.lessons || {}).length
   page(
-    `<div class="row"><h1>Progress</h1>${state.history.length ? button('export', 'Export data', 'outline') : ''}</div>
+    `<div class="row"><h1>Progress</h1>${hasData ? button('export', 'Export data', 'outline') : ''}</div>
     ${
       s.length
         ? `<div class="metrics">${[
@@ -408,7 +409,7 @@ function progress() {
       '<p>Your completed sessions will appear here.</p>' +
         button('home', 'Go to training ' + arrow, 'primary')
     }</div>
-    ${state.history.length ? button('reset', 'Clear local data', 'link') : ''}`,
+    ${hasData ? button('reset', 'Clear local data', 'link') : ''}`,
     'progress',
   )
 }
@@ -432,6 +433,31 @@ function act(action) {
       break
     case 'lesson':
       lesson(arg)
+      break
+    case 'methods':
+      methods()
+      break
+    case 'jump': {
+      const section = document.getElementById('operation-' + arg)
+      section.focus({ preventScroll: true })
+      section.scrollIntoView()
+      break
+    }
+    case 'learn':
+      beginLesson(arg, Number(index))
+      break
+    case 'guide':
+      study.stage = 1
+      renderLesson()
+      break
+    case 'apply':
+      startCheck()
+      break
+    case 'advance':
+      advanceLesson()
+      break
+    case 'reveal':
+      revealStep()
       break
     case 'drill': {
       const item = state.history[arg].items[index]
@@ -470,11 +496,12 @@ function act(action) {
     case 'reset':
       if (
         confirm(
-          'Permanently clear all sessions and review dates in this browser?',
+          'Permanently clear all sessions, lesson results and review dates in this browser?',
         )
       ) {
         state.history = []
         state.reviews = {}
+        state.lessons = {}
         save()
         progress()
       }
@@ -489,6 +516,7 @@ document.addEventListener('keydown', (e) => {
   if (e.repeat) return
   if (e.key === 'Escape') {
     if (run) act('exit')
+    else if (currentPage === 'tutor') lesson(study.id)
     else home()
   }
   if (e.key === 'Enter' && !run && e.target === document.body)

@@ -8,6 +8,26 @@ If your tables are solid, start with **Divide in chunks** and **Multiply tens an
 
 If you often lose track at a boundary, try **Add across a ten** and **Subtract across a ten or hundred**. Notice the direction of the adjustment. Adding 29 as 30 puts you one too high. Subtracting 29 as 30 puts you one too low.
 
+## Lesson map
+
+Each row is one focused skill. Either level can be taken first. The independent check stays within that level, while the 12-question practice set covers the broader skill.
+
+| Skill | Level 1 | Level 2 |
+| --- | --- | --- |
+| Small sums | Count on from the larger number | Make ten and add the rest |
+| Add across a ten | Move ones between addends | Round up and subtract the excess |
+| Add tens and ones | Add tens first | Group tens past 100 |
+| Small differences | Count up through 5 | Count up through 10 |
+| Subtract across a ten or hundred | Jump to the next ten | Bridge 100 |
+| Subtract tens and ones | Take away tens first | Round up and give back the excess |
+| Times-table facts | Double twice or three times | Build from 5 or 10 groups |
+| Multiply by 9–12 | Add to ten groups for ×11 and ×12 | Take one group away for ×9 |
+| Round a factor and adjust | Round a number ending in 9 up | Round a number ending in 1 down |
+| Multiply tens and ones | Multiply whole tens | Distribute over tens and ones |
+| Division facts | Halve twice or three times | Count groups from a known multiple |
+| Divide by 5 or 10 | For ÷5, double before dividing by 10 | When divisible by 10, divide first and then double for ÷5 |
+| Divide in chunks | Count whole groups of ten divisors | Divide the leftover part too |
+
 ## Which method fits?
 
 | Skill | What to notice | A useful route |

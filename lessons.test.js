@@ -1,0 +1,57 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+require('./math.js')
+require('./sums.js')
+require('./products.js')
+require('./lessons.js')
+const { families, problems, key } = MathKit
+const { levels, build } = Lessons
+
+test('every skill teaches two methods or levels with valid steps throughout its range', () => {
+  assert.deepEqual(Object.keys(levels).sort(), families.map((f) => f.id).sort())
+  for (const { id } of families) {
+    assert.equal(levels[id].length, 2)
+    assert.notEqual(levels[id][0].title, levels[id][1].title)
+    for (const level of levels[id]) {
+      assert.ok(level.title && level.why)
+      const pool = problems(id).filter((p) => level.accepts(p))
+      assert.ok(new Set(pool.map(key)).size >= 6, level.title)
+      for (const p of pool) {
+        const steps = level.steps(p)
+        assert.ok(steps.length >= 2 && steps.length <= 4, key(p))
+        for (const step of steps) {
+          assert.ok(Number.isInteger(step.answer) && step.answer >= 0, key(p))
+          assert.ok(
+            step.prompt &&
+              step.explanation &&
+              !/undefined|NaN/.test(step.prompt + step.explanation),
+            key(p),
+          )
+        }
+        assert.equal(steps.at(-1).answer, p.answer, key(p))
+      }
+    }
+  }
+})
+test('example, guided question and checks are distinct, in-level and fresh on retry when possible', () => {
+  for (const { id } of families)
+    for (const [n, level] of levels[id].entries()) {
+      const { sample, guided, checks } = build(id, n)
+      const seen = [sample, guided, ...checks].map(key)
+      assert.deepEqual([sample.a, sample.b], level.example)
+      assert.equal(new Set(seen).size, 5)
+      const retry = build(id, n, seen)
+      const set = [retry.guided, ...retry.checks]
+      assert.ok(set.every((p) => p.family === id && level.accepts(p)))
+      const available =
+        new Set(
+          problems(id)
+            .filter((p) => level.accepts(p))
+            .map(key),
+        ).size - 5
+      assert.equal(
+        set.filter((p) => !seen.includes(key(p))).length,
+        Math.min(available, 4),
+      )
+    }
+})
