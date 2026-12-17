@@ -55,7 +55,7 @@ function answer(expression) {
       assert.ok(
         (await page.locator('.teaching-copy').innerText()).trim().length > 0,
       )
-      assert.equal(await page.locator('input').count(), 0)
+      assert.equal(await page.locator('#step-answer').count(), 0)
       if (firstTime) {
         assert.equal(await page.locator('[data-go="apply"]').count(), 0)
       }

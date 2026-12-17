@@ -581,7 +581,8 @@ document.addEventListener('click', (e) => {
     b.closest('.motion').querySelector('[data-go=pause]').textContent = 'Pause'
     if (run) document.querySelector('#answer').focus()
   } else if (b) act(b.dataset.go)
-  else if (run) document.querySelector('#answer').focus()
+  else if (run && !e.target.closest('select,.play-position'))
+    document.querySelector('#answer').focus()
 })
 document.addEventListener('keydown', (e) => {
   if (e.repeat) return
@@ -634,6 +635,10 @@ function armHelp() {
   }, seconds * 1000)
 }
 main.addEventListener('change', (e) => {
+  if (e.target.matches('.play-position')) {
+    if (run) document.querySelector('#answer').focus()
+    return
+  }
   if (e.target.id === 'solve-delay') {
     state.delay = Number(e.target.value)
     armHelp()

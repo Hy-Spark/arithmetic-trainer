@@ -133,3 +133,18 @@
 .blackboard details[open] summary {
   background: transparent;
 }
+.motion .play-position {
+  display: block;
+  width: min(100%, 320px);
+  margin: 9px auto 0;
+  accent-color: var(--purple);
+  cursor: pointer;
+  height: 18px;
+}
+.motion .play-position[hidden] {
+  display: none;
+}
+.motion .play-tools button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

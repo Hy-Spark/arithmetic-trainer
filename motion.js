@@ -46,6 +46,7 @@ function recallAnimation(p) {
 function player(p, scene) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   return `<div class="motion"><div class="scene">${scene}</div>
+   <input class="play-position" type="range" min="0" max="1000" value="0" aria-label="Solution playback position" hidden>
    <div class="play-tools">
    <button class="link replay" type="button" data-go="replay" aria-label="Replay animation for ${expression(p)}">${reduced ? 'Play animation' : '↻ Replay'}</button>
    <button class="link" type="button" data-go="pause">Pause</button>
@@ -55,15 +56,58 @@ function setRate(scene) {
   for (const a of scene.getAnimations({ subtree: true }))
     a.playbackRate = state.playRate ?? 0.65
 }
+// One clock for the whole diagram, including the captions and delayed steps.
+const timelines = new WeakMap()
+function attachPlayer(scene) {
+  const box = scene.closest('.motion')
+  const animations = scene.getAnimations({ subtree: true })
+  if (!box || !animations.length) return
+  setRate(scene)
+  const slider = box.querySelector('.play-position')
+  const pause = box.querySelector('[data-go=pause]')
+  const end = Math.max(
+    ...animations.map((a) => a.effect.getComputedTiming().endTime),
+  )
+  slider.hidden = false
+  const timeline = { animations, end, frame: 0 }
+  timelines.set(scene, timeline)
+  const sync = () => {
+    if (!scene.isConnected || timelines.get(scene) !== timeline) return
+    const time = Math.max(...animations.map((a) => a.currentTime ?? 0))
+    slider.value = (1000 * time) / end
+    if (time >= end) {
+      pause.disabled = true
+      return
+    }
+    if (animations.some((a) => a.playState === 'running'))
+      timeline.frame = requestAnimationFrame(sync)
+  }
+  slider.oninput = () => {
+    cancelAnimationFrame(timeline.frame)
+    const position = (end * slider.valueAsNumber) / 1000
+    for (const a of animations) {
+      a.pause()
+      a.currentTime = position
+    }
+    pause.disabled = position >= end
+    pause.textContent = position >= end ? 'Pause' : 'Resume'
+  }
+  timeline.sync = sync
+  pause.disabled = false
+  sync()
+}
 function pauseMotion(button) {
   const paused = button.textContent === 'Resume'
   const scene = button.closest('.motion').querySelector('.scene')
-  for (const a of scene.getAnimations({ subtree: true })) {
-    if (a.playState === 'finished') continue
+  const timeline = timelines.get(scene)
+  if (!timeline) return
+  for (const a of timeline.animations) {
+    if (a.currentTime >= a.effect.getComputedTiming().endTime) continue
     if (paused) a.play()
     else a.pause()
   }
   button.textContent = paused ? 'Pause' : 'Resume'
+  if (paused) timeline.sync()
   if (run) document.querySelector('#answer').focus()
 }
 function observeMotion(root) {
@@ -71,8 +115,8 @@ function observeMotion(root) {
     for (const change of changes)
       for (const node of change.addedNodes) {
         if (node.nodeType !== 1 || !node.isConnected) continue
-        if (node.matches('.scene')) setRate(node)
-        else node.querySelectorAll('.scene').forEach(setRate)
+        if (node.matches('.scene')) attachPlayer(node)
+        else node.querySelectorAll('.scene').forEach(attachPlayer)
       }
   }).observe(root, { childList: true, subtree: true })
 }

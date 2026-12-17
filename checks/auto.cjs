@@ -54,6 +54,13 @@ const { resolve } = require('node:path')
     await click('pause')
     assert.equal(await page.locator('[data-go=pause]').innerText(), 'Resume')
     await click('pause')
+    await page.locator('.play-position').fill('500')
+    assert.equal(await page.locator('[data-go=pause]').innerText(), 'Resume')
+    const mid = await scene.evaluate((el) =>
+      el.getAnimations({ subtree: true }).map((a) => a.currentTime),
+    )
+    assert.ok(mid.every((t) => t > 0 && Math.abs(t - mid[0]) < 2))
+    await click('pause')
     await page.selectOption('.play-rate', '0.4')
     await click('replay')
     assert.deepEqual(await rates(), [0.4])
