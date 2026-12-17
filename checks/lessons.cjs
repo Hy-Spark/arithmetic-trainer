@@ -121,7 +121,20 @@ const path = require('node:path')
         .evaluate((el) => el.getAnimations({ subtree: true }).length),
       0,
     )
-    assert.equal(await page.locator('.replay').isVisible(), false)
+    assert.equal(await page.locator('.replay').innerText(), 'Play animation')
+    await click('replay')
+    assert.ok(
+      await page
+        .locator('.scene')
+        .evaluate((el) => el.getAnimations({ subtree: true }).length > 0),
+    )
+    await click('another')
+    assert.equal(
+      await page
+        .locator('.scene')
+        .evaluate((el) => el.getAnimations({ subtree: true }).length),
+      0,
+    )
     await click('methods')
     assert.equal(
       await page

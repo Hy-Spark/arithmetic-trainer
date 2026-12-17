@@ -524,7 +524,12 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]')
   if (b?.dataset.go === 'replay') {
     const stage = b.closest('.motion').querySelector('.scene')
-    stage.replaceWith(stage.cloneNode(true))
+    const fresh = stage.cloneNode(true)
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      fresh.classList.add('play-once')
+      fresh.querySelector('.qc')?.classList.add('play-once')
+    }
+    stage.replaceWith(fresh)
     if (run) document.querySelector('#answer').focus()
   } else if (b) act(b.dataset.go)
   else if (run) document.querySelector('#answer').focus()

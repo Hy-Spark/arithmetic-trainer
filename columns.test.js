@@ -205,5 +205,5 @@ test('stylesheet is scoped and reduced motion shows the finished working', () =>
     .filter((s) => !s.startsWith('@media'))
   for (const group of selectors) for (const s of group.split(',')) assert.match(s.trim(), /^\.qc\b/, s)
   assert.ok([...css.matchAll(/@keyframes (\S+)/g)].every((m) => m[1].startsWith('qc-')))
-  assert.match(css, /prefers-reduced-motion: reduce\)\s*\{[^}]*animation: none !important;[^}]*\}\s*\.qc \.qc-tmp \{\s*display: none;/)
+  assert.match(css, /prefers-reduced-motion: reduce\)\s*\{[^}]*animation: none !important;[^}]*\}\s*\.qc:not\(\.play-once\) \.qc-tmp \{\s*display: none;/)
 })

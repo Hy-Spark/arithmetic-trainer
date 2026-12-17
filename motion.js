@@ -49,5 +49,5 @@ function visual(p, method) {
   else if (p.family === 'multiply-round') scene = diagram(p)
   if (!scene) return ''
   return `<div class="motion"><div class="scene">${scene}</div>
-    <button class="link replay" type="button" data-go="replay" aria-label="Replay animation for ${expression(p)}">↻ Replay</button></div>`
+    <button class="link replay" type="button" data-go="replay" aria-label="Replay animation for ${expression(p)}">${matchMedia('(prefers-reduced-motion: reduce)').matches ? 'Play animation' : '↻ Replay'}</button></div>`
 }

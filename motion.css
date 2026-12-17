@@ -116,12 +116,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .motion .scene * {
+  .motion .scene:not(.play-once) * {
     animation: none !important;
     transition: none !important;
-  }
-  .motion .replay {
-    display: none;
   }
 }
 .blackboard .row h2 {

@@ -201,12 +201,12 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .qc *,
-  .qc *::before,
-  .qc *::after {
+  .qc:not(.play-once) *,
+  .qc:not(.play-once) *::before,
+  .qc:not(.play-once) *::after {
     animation: none !important;
   }
-  .qc .qc-tmp {
+  .qc:not(.play-once) .qc-tmp {
     display: none;
   }
 }
