@@ -29,4 +29,13 @@ Open **index.html** in Edge or Chrome. Everything runs locally, including the fo
 
 ## Development
 
-No build step. Run `node --test` for arithmetic, curriculum and scheduling tests. For browser tests, make `playwright-core` available to Node and run `node checks/edge.cjs`, `node checks/lessons.cjs` `node checks/path.cjs`, `node checks/foundations.cjs`, `node checks/auto.cjs`, `node checks/motion.cjs` and `node checks/diagrams.cjs` with Microsoft Edge installed. The last check renders every multiplication and division problem at a 320px viewport and checks for clipped text. All use temporary browser profiles.
+No build step. Run `node --test` for arithmetic, curriculum and scheduling tests. For browser tests, install Microsoft Edge and make `playwright-core` available to Node. Run these from the project folder in PowerShell. Each check uses a temporary browser profile.
+
+```powershell
+foreach ($check in Get-ChildItem checks/*.cjs) {
+  node $check.FullName
+  if ($LASTEXITCODE -ne 0) { throw $check.Name }
+}
+```
+
+`checks/timing.cjs` verifies where each lesson step stops, including paused frames and reduced motion. `checks/motion.cjs` samples frames for overlapping digits. `checks/diagrams.cjs` checks every larger multiplication and division problem for clipping at a 320px viewport.
