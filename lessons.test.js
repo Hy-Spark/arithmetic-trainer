@@ -79,13 +79,40 @@ test('guided feedback distinguishes a kept digit from a missing carry', () => {
   assert.match(Lessons.correction(sample, level, 2, 97), /worth ten/)
 })
 test('subtraction hints match the animation and flag a forgotten borrow', () => {
-  const { sample, level } = build('subtract-bridge', 3)
+  const { sample, level } = build('subtract-bridge', 0)
   assert.equal(Lessons.match(sample), level)
+  assert.match(Lessons.correction(sample, level, 0, 4), /Keep 2 on top/)
   assert.match(Lessons.correction(sample, level, 1, 4), /borrowed/)
+  const single = problems('subtract-bridge').find((p) => p.a === 23 && p.b === 7)
+  assert.match(Lessons.correction(single, level, 1, 2), /borrowed/)
+  // Every expression in the family has a lesson, including exactly 100.
+  for (const p of problems('subtract-bridge')) assert.ok(Lessons.match(p), key(p))
   const hundred = problems('subtract-bridge').find(
     (p) => p.a === 100 && p.b === 2,
   )
-  assert.equal(Lessons.explain(hundred), Columns.plan(hundred).steps.join(' '))
+  assert.equal(Lessons.match(hundred), levels['subtract-bridge'][1])
+  assert.equal(
+    Lessons.explain(hundred),
+    '2 + 98 = 100. So 100 − 2 = 98.',
+  )
+})
+test('borrow steps line up with the column diagram, one step per column plus the total', () => {
+  const level = levels['subtract-bridge'][0]
+  for (const p of problems('subtract-bridge').filter(level.accepts)) {
+    const plan = Columns.plan(p)
+    const steps = level.steps(p)
+    assert.equal(plan.steps.length, steps.length, key(p))
+    assert.ok(plan.steps[0].includes(steps[0].explanation.slice('Borrow 1 ten. '.length)), key(p))
+  }
+})
+test('count-up feedback catches stopping at the next ten and making each digit up to 10', () => {
+  const { sample, level } = build('subtract-bridge', 1)
+  assert.deepEqual([sample.a, sample.b], [144, 67])
+  assert.match(Lessons.correction(sample, level, 0, 3), /only reaches 70/)
+  assert.match(Lessons.correction(sample, level, 0, 43), /tens only need to make 9/)
+  assert.match(Lessons.correction(sample, level, 1, 45), /^Try again\./)
+  const round = problems('subtract-bridge').find((p) => p.a === 130 && p.b === 40)
+  assert.match(Lessons.correction(round, level, 0, 70), /^Try again\./)
 })
 
 test('column multiplication moves the actual carry and keeps the units digit', () => {

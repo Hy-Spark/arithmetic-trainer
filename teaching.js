@@ -4,7 +4,6 @@
   const onesDigit = (n) => n % 10;
   const tensDigit = (n) => Math.floor(n / 10);
   const tensPart = (n) => n - (n % 10);
-  const nextTen = (n) => (tensDigit(n) + 1) * 10;
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
   function buildRegistry() {
@@ -101,47 +100,38 @@
       [
         sum["subtract-bridge"][0],
         ({ a, b }) => {
-          const bridge = nextTen(b);
-          const toBridge = bridge - b;
+          const aOnes = onesDigit(a);
+          const bOnes = onesDigit(b);
+          const aTens = tensDigit(a);
+          const bTens = tensDigit(b);
+          const left = plural(aTens - 1, "ten");
           return {
-            notice: `${b} needs ${toBridge} to reach the next ten at ${bridge}, and ${a} sits above ${bridge}.`,
-            rule: `Counting up turns subtraction into two easy hops. Reach ${bridge} first, then add the distance from ${bridge} up to ${a}.`,
+            notice: `In ${a} − ${b}, the top ones digit ${aOnes} is smaller than ${bOnes}, so the ones column runs short.`,
+            rule: bTens
+              ? `Trade 1 of the ${aTens} tens in ${a} for 10 ones. Take ${bOnes} from ${aOnes + 10} ones, then take ${bTens} from the ${left} left.`
+              : `Trade 1 of the ${aTens} tens in ${a} for 10 ones. Take ${bOnes} from ${aOnes + 10} ones, then bring down the ${left} left.`,
           };
         },
       ],
       [
         sum["subtract-bridge"][1],
         ({ a, b }) => {
-          const bridge = nextTen(b);
-          const toBridge = bridge - b;
-          const above = a - 100;
+          // The notice is a cue shown before answering, so it never states 100 − b.
+          const pair =
+            onesDigit(b) === 0
+              ? `${b} is ${plural(tensDigit(b), "ten")}, and 10 tens make 100.`
+              : b < 10
+                ? `To make 100 from ${b}, the ones make 10 and 9 more tens fill the rest.`
+                : `To make 100 from ${b}, the ones make 10 and the tens make 9.`;
+          if (a === 100) {
+            return {
+              notice: `${a} − ${b} asks how far ${b} sits below 100.`,
+              rule: `The gap from ${b} up to 100 is the answer, in one jump. ${pair}`,
+            };
+          }
           return {
-            notice: `${b} is ${toBridge} below ${bridge}, while ${a} sits ${above} above 100.`,
-            rule: `Use 100 as a landmark across the hundreds line. Step from ${b} to ${bridge}, jump from ${bridge} to 100, then add the ${above} above 100.`,
-          };
-        },
-      ],
-      [
-        sum["subtract-bridge"][2],
-        ({ a, b }) => {
-          const rounded = nextTen(b);
-          const shift = rounded - b;
-          return {
-            notice: `${b} is just ${shift} shy of ${rounded}, a clean round number to subtract.`,
-            rule: `Shifting both ${a} and ${b} up by ${shift} keeps the gap between them unchanged, turning ${b} into ${rounded}.`,
-          };
-        },
-      ],
-      [
-        sum["subtract-bridge"][3],
-        ({ a, b }) => {
-          const aOnes = onesDigit(a);
-          const bOnes = onesDigit(b);
-          const aTens = tensDigit(a);
-          const bTens = tensDigit(b);
-          return {
-            notice: `In the ones place, ${aOnes} is smaller than ${bOnes}, so you can't take ${bOnes} directly from ${aOnes}.`,
-            rule: `Trade 1 of the ${aTens} tens in ${a} for 10 ones. That gives ${aOnes + 10} ones to subtract ${bOnes} from, leaving ${aTens - 1} tens to take ${bTens} from.`,
+            notice: `${b} sits below 100 and ${a} sits ${a - 100} above it, so the gap crosses 100.`,
+            rule: `Jump from ${b} straight to 100, then on to ${a}, and add the two jumps. ${pair}`,
           };
         },
       ],

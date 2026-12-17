@@ -16,9 +16,9 @@ const { levels, build } = globalThis.Lessons;
 const allLevels = () =>
   families.flatMap(({ id }) => levels[id].map((level, index) => ({ id, index, level })));
 
-test("Teaching.intro covers all 21 procedural levels and rejects invalid arguments", () => {
+test("Teaching.intro covers all 19 procedural levels and rejects invalid arguments", () => {
   const entries = allLevels();
-  assert.equal(entries.length, 21);
+  assert.equal(entries.length, 19);
   assert.equal(typeof globalThis.Teaching?.intro, "function");
 
   for (const { id, level } of entries) {
@@ -38,7 +38,7 @@ test("Teaching.intro covers all 21 procedural levels and rejects invalid argumen
   assert.throws(() => globalThis.Teaching.intro(valid, { ...exactLevel }), TypeError);
 });
 
-test("every problem in all 21 lesson pools gets clean, plain-text notice and rule strings", () => {
+test("every problem in all 19 lesson pools gets clean, plain-text notice and rule strings", () => {
   for (const { id, level } of allLevels()) {
     const pool = problems(id).filter(level.accepts);
     assert.ok(pool.length >= 9, level.title);
@@ -114,7 +114,7 @@ test("Teaching.intro works even with minimal {a, b} problem objects and regardle
   assert.match(delayed.rule, /half of 10/);
 });
 
-test("specific numbers, carry/no-carry variants, and boundary cases across all 21 methods", () => {
+test("specific numbers, carry/no-carry variants, and boundary cases across all 19 methods", () => {
   const find = (id, a, b) => problems(id).find((p) => p.a === a && p.b === b);
 
   // 1. add-bridge[0]: Carry from ones to tens
@@ -154,30 +154,39 @@ test("specific numbers, carry/no-carry variants, and boundary cases across all 2
   assert.match(sf0.notice, /8 is 2 below 10, and 13 is 3 past 10/);
   assert.match(sf0.rule, /Hop 2 to reach 10, then add the 3 past 10/);
 
-  // 6. subtract-bridge[0]: Count up through the next ten (including single-digit b)
-  const sb0 = globalThis.Teaching.intro(find("subtract-bridge", 83, 47), levels["subtract-bridge"][0]);
-  assert.match(sb0.notice, /47 needs 3 to reach the next ten at 50, and 83 sits above 50/);
-  assert.match(sb0.rule, /Reach 50 first.*from 50 up to 83/);
+  // 6. subtract-bridge[0]: Borrow one ten (two-digit, nearly round and one-digit b)
+  assert.deepEqual(globalThis.Teaching.intro(find("subtract-bridge", 72, 36), levels["subtract-bridge"][0]), {
+    notice: "In 72 − 36, the top ones digit 2 is smaller than 6, so the ones column runs short.",
+    rule: "Trade 1 of the 7 tens in 72 for 10 ones. Take 6 from 12 ones, then take 3 from the 6 tens left.",
+  });
+  const sb0Round = globalThis.Teaching.intro(find("subtract-bridge", 83, 49), levels["subtract-bridge"][0]);
+  assert.match(sb0Round.rule, /Take 9 from 13 ones, then take 4 from the 7 tens left/);
   const sb0Small = globalThis.Teaching.intro(find("subtract-bridge", 23, 7), levels["subtract-bridge"][0]);
-  assert.match(sb0Small.notice, /7 needs 3 to reach the next ten at 10, and 23 sits above 10/);
+  assert.match(sb0Small.notice, /In 23 − 7, the top ones digit 3 is smaller than 7/);
+  assert.match(sb0Small.rule, /Take 7 from 13 ones, then bring down the 1 ten left\.$/);
+  const sb0Tens = globalThis.Teaching.intro(find("subtract-bridge", 41, 3), levels["subtract-bridge"][0]);
+  assert.match(sb0Tens.rule, /bring down the 3 tens left/);
 
-  // 7. subtract-bridge[1]: Count up through a hundred
-  const sb1 = globalThis.Teaching.intro(find("subtract-bridge", 142, 67), levels["subtract-bridge"][1]);
-  assert.match(sb1.notice, /67 is 3 below 70.*142 sits 42 above 100/);
-  assert.match(sb1.rule, /from 67 to 70, jump from 70 to 100.*42 above 100/);
-
-  // 8. subtract-bridge[2]: Shift both numbers equally (round to 50 and 100)
-  const sb2 = globalThis.Teaching.intro(find("subtract-bridge", 83, 49), levels["subtract-bridge"][2]);
-  assert.match(sb2.notice, /49 is just 1 shy of 50/);
-  assert.match(sb2.rule, /Shifting both 83 and 49 up by 1 keeps the gap/);
-  const sb2Hundred = globalThis.Teaching.intro(find("subtract-bridge", 112, 98), levels["subtract-bridge"][2]);
-  assert.match(sb2Hundred.notice, /98 is just 2 shy of 100/);
-  assert.match(sb2Hundred.rule, /Shifting both 112 and 98 up by 2.*turning 98 into 100/);
-
-  // 9. subtract-bridge[3]: Borrow one ten
-  const sb3 = globalThis.Teaching.intro(find("subtract-bridge", 72, 36), levels["subtract-bridge"][3]);
-  assert.match(sb3.notice, /2 is smaller than 6/);
-  assert.match(sb3.rule, /Trade 1 of the 7 tens in 72.*12 ones.*6 tens to take 3 from/);
+  // 7. subtract-bridge[1]: Count up to 100 (across 100, exactly 100, round and one-digit b)
+  assert.deepEqual(globalThis.Teaching.intro(find("subtract-bridge", 144, 67), levels["subtract-bridge"][1]), {
+    notice: "67 sits below 100 and 144 sits 44 above it, so the gap crosses 100.",
+    rule: "Jump from 67 straight to 100, then on to 144, and add the two jumps. To make 100 from 67, the ones make 10 and the tens make 9.",
+  });
+  const sb1Hundred = globalThis.Teaching.intro(find("subtract-bridge", 100, 67), levels["subtract-bridge"][1]);
+  assert.equal(sb1Hundred.notice, "100 − 67 asks how far 67 sits below 100.");
+  assert.match(sb1Hundred.rule, /^The gap from 67 up to 100 is the answer, in one jump\./);
+  const sb1Round = globalThis.Teaching.intro(find("subtract-bridge", 130, 40), levels["subtract-bridge"][1]);
+  assert.match(sb1Round.rule, /40 is 4 tens, and 10 tens make 100\.$/);
+  const sb1Small = globalThis.Teaching.intro(find("subtract-bridge", 104, 7), levels["subtract-bridge"][1]);
+  assert.match(sb1Small.notice, /^7 sits below 100 and 104 sits 4 above it/);
+  assert.match(sb1Small.rule, /the ones make 10 and 9 more tens fill the rest\.$/);
+  // The notice is a practice cue shown before answering, so it only names the numbers in the
+  // problem, 100 and the part above 100. It never works out the jump from b to 100.
+  for (const p of problems("subtract-bridge").filter(levels["subtract-bridge"][1].accepts)) {
+    const { notice } = globalThis.Teaching.intro(p, levels["subtract-bridge"][1]);
+    const named = new Set([p.a, p.b, 100, p.a - 100].map(String));
+    assert.ok(notice.match(/\d+/g).every((n) => named.has(n)), notice);
+  }
 
   // 10. subtract-place[0]: Subtract matching digits (all distinct, ones match, tens match)
   const sp0 = globalThis.Teaching.intro(find("subtract-place", 86, 42), levels["subtract-place"][0]);

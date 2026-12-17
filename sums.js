@@ -1,10 +1,10 @@
 (() => {
   const onesDigit = (number) => number % 10;
   const tensDigit = (number) => Math.floor(number / 10);
-  const nextTen = (number) => (tensDigit(number) + 1) * 10;
   const twoDigit = (number) => number >= 10 && number < 100;
   const twoDigitAddends = ({ a, b }) => twoDigit(a) && twoDigit(b);
   const carriesOne = ({ a, b }) => onesDigit(a) + onesDigit(b) >= 10;
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
   function jump(start, end) {
     const distance = end - start;
@@ -15,16 +15,25 @@
     };
   }
 
-  function countUpThrough({ a, b, answer }, ...bridges) {
-    const stops = [b, ...bridges, a];
+  // Jumps from b through each landmark to a. A landmark equal to a adds no jump,
+  // so 100 − 67 is a single jump with nothing left to add.
+  function countUpThrough({ a, b, answer }, ...landmarks) {
+    const stops = [b, ...landmarks.filter((stop) => stop > b && stop < a), a];
     const jumps = stops.slice(1).map((end, index) => jump(stops[index], end));
+    const distances = jumps.map(({ answer: distance }) => distance);
     return [
       ...jumps,
-      {
-        prompt: `Add the jumps. What is ${a} − ${b}?`,
-        answer,
-        explanation: `${jumps.map(({ answer: distance }) => distance).join(" + ")} = ${answer}, so ${a} − ${b} = ${answer}.`,
-      },
+      jumps.length === 1
+        ? {
+            prompt: `So what is ${a} − ${b}?`,
+            answer,
+            explanation: `So ${a} − ${b} = ${answer}.`,
+          }
+        : {
+            prompt: `Add the jumps. What is ${a} − ${b}?`,
+            answer,
+            explanation: `${distances.join(" + ")} = ${answer}, so ${a} − ${b} = ${answer}.`,
+          },
     ];
   }
 
@@ -112,70 +121,35 @@
     ],
     "subtract-bridge": [
       {
-        title: "Count up through the next ten",
-        why: "Count up from the number you subtract. Jump to the next multiple of ten and then to the first number, and add the two distances.",
-        example: [83, 47],
-        visual: "jumps",
-        accepts: ({ a, b }) => a < 100 && onesDigit(b) > 0 && a > nextTen(b),
-        steps: (problem) => countUpThrough(problem, nextTen(problem.b)),
-      },
-      {
-        title: "Count up through a hundred",
-        why: "For a difference across 100, jump to a round ten first. Then count by tens to reach 100 and add the distance above 100.",
-        example: [142, 67],
-        visual: "jumps",
-        accepts: ({ a, b }) => a > 100 && b >= 10 && b < 90 && onesDigit(b) > 0,
-        steps: (problem) => countUpThrough(problem, nextTen(problem.b), 100),
-      },
-      {
-        title: "Shift both numbers equally",
-        why: "Adding the same amount to both numbers keeps the difference the same. Add just enough to round the number you subtract up to a multiple of ten.",
-        example: [83, 49],
-        visual: "shift",
-        accepts: ({ b }) => twoDigit(b) && onesDigit(b) >= 8,
-        steps({ a, b, answer }) {
-          const rounded = nextTen(b);
-          const shift = rounded - b;
-          const shifted = a + shift;
-          return [
-            {
-              prompt: `How much do you add to both numbers to bring ${b} to the next ten?`,
-              answer: shift,
-              explanation: `${b} + ${shift} = ${rounded}.`,
-            },
-            {
-              prompt: `Add ${shift} to ${a}. What is the new first number?`,
-              answer: shifted,
-              explanation: `${a} + ${shift} = ${shifted}.`,
-            },
-            {
-              prompt: `What is ${shifted} − ${rounded}?`,
-              answer,
-              explanation: `${a} − ${b} = ${shifted} − ${rounded} = ${answer}.`,
-            },
-          ];
-        },
-      },
-      {
         title: "Borrow one ten",
-        why: "When the top ones digit is too small, borrow a ten. Add 10 to the ones and remember there’s one less ten above.",
+        why: "Below 100, when the top ones digit is too small, trade one ten for 10 ones. Subtract the ones, then subtract the tens from the tens that are left.",
         example: [72, 36],
         visual: "columns",
-        accepts: ({ a, b }) => twoDigit(a) && twoDigit(b) && a - b >= 20 && onesDigit(a) < onesDigit(b) && onesDigit(b) < 8,
+        accepts: ({ a, b }) => a < 100 && onesDigit(a) < onesDigit(b),
         steps({ a, b, answer }) {
-          const ones = onesDigit(a) + 10;
-          const tens = tensDigit(a) - 1;
+          const aOnes = onesDigit(a) + 10;
+          const bOnes = onesDigit(b);
+          const left = tensDigit(a) - 1;
+          const bTens = tensDigit(b);
+          // The tens step stays even for a one-digit b, because forgetting the
+          // borrowed ten is the error to catch and the column diagram has that step.
           return [
             {
               prompt: "Borrow a ten. What is the difference in the ones column?",
-              answer: ones - onesDigit(b),
-              explanation: `Borrow 1 ten. ${ones} − ${onesDigit(b)} = ${ones - onesDigit(b)}.`,
+              answer: aOnes - bOnes,
+              explanation: `Borrow 1 ten. ${aOnes} − ${bOnes} = ${aOnes - bOnes}.`,
             },
-            {
-              prompt: "With one less ten on top, what is the tens difference?",
-              answer: tens - tensDigit(b),
-              explanation: `There are ${tens} tens left. ${tens} − ${tensDigit(b)} = ${tens - tensDigit(b)}.`,
-            },
+            bTens
+              ? {
+                  prompt: "With one less ten on top, what is the tens difference?",
+                  answer: left - bTens,
+                  explanation: `${left + 1} − 1 = ${left} tens are left. ${left} − ${bTens} = ${left - bTens}.`,
+                }
+              : {
+                  prompt: "One ten went to the ones. How many tens are left to bring down?",
+                  answer: left,
+                  explanation: `${left + 1} − 1 = ${left}, so bring down ${plural(left, "ten")}.`,
+                },
             {
               prompt: `Put the digits together. What is ${a} − ${b}?`,
               answer,
@@ -183,6 +157,14 @@
             },
           ];
         },
+      },
+      {
+        title: "Count up to 100",
+        why: "From 100 up, count up from the number you subtract. Jump straight to 100, then on to the first number, and add the two jumps.",
+        example: [144, 67],
+        visual: "jumps",
+        accepts: ({ a, b }) => a >= 100 && b < 100,
+        steps: (problem) => countUpThrough(problem, 100),
       },
     ],
     "subtract-place": [

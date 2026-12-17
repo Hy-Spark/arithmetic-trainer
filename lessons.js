@@ -66,13 +66,10 @@
     return fresh.concat(repeats).slice(0, PRACTICE_SIZE)
   }
   function match(p) {
-    // Prefer the more specific shortcut when the subtrahend is nearly round.
     return levels[p.family].findLast((level) => level.accepts(p))
   }
   function explain(p) {
     const method = match(p)
-    if (!method && p.family === 'subtract-bridge' && globalThis.Columns)
-      return Columns.plan(p).steps.join(' ')
     if (!method) return MathKit.hint(p)
     return method
       .steps(p)
@@ -119,15 +116,20 @@
       if (part === 2 && value === answer - 10)
         return 'The carried 1 is worth ten. Include it in the tens column.'
     }
-    if (
-      p.family === 'subtract-bridge' &&
-      level.visual === 'columns' &&
-      part === 1 &&
-      value === Math.floor(a / 10) - Math.floor(b / 10)
-    )
-      return 'You borrowed a ten for the ones. Take 1 off the top tens digit first.'
-    if (level.visual === 'shift' && part === 1 && value === a)
-      return `You rounded ${b} up by ${10 - (b % 10)}. Shift ${a} up by that much too.`
+    if (p.family === 'subtract-bridge' && level.visual === 'columns') {
+      if (part === 0 && value === (b % 10) - (a % 10))
+        return `Keep ${a % 10} on top. Borrow a ten so it becomes ${(a % 10) + 10}, then take away ${b % 10}.`
+      if (part === 1 && value === Math.floor(a / 10) - Math.floor(b / 10))
+        return 'You borrowed a ten for the ones. Take 1 off the top tens digit first.'
+    }
+    if (p.family === 'subtract-bridge' && level.visual === 'jumps' && part === 0) {
+      const ten = Math.ceil(b / 10) * 10
+      if (b % 10 && ten < 100 && value === ten - b)
+        return `That only reaches ${ten}. Jump all the way to 100.`
+      // Making each digit up to 10 counts one ten too many: the ones already make a ten.
+      if (b % 10 && value === 110 - b)
+        return 'The ones make 10, which carries a ten. The tens only need to make 9.'
+    }
     return 'Try again. ' + level.why
   }
   globalThis.Lessons = {

@@ -72,8 +72,11 @@ test("practice uses the teaching method matched to each expression", (context) =
     [0, 100, 47, 35, "add-bridge", "7 + 5 = 12. 4 + 3 + 1 = 8. 47 + 35 = 82."],
     [0, 100, 42, 35, "add-place", "2 + 5 = 7. 4 + 3 = 7. 42 + 35 = 77."],
     [1, 100, 8, 5, "subtract-facts", "Add 2 to reach 10, then 3 to reach 13. 2 + 3 = 5."],
-    [1, 100, 47, 36, "subtract-bridge", "Add 3 to reach 50, then 33 to reach 83. 3 + 33 = 36."],
+    [1, 100, 47, 36, "subtract-bridge", "Borrow 1 ten. 13 − 7 = 6. 7 − 4 = 3. 83 − 47 = 36."],
+    [1, 100, 7, 16, "subtract-bridge", "Borrow 1 ten. 13 − 7 = 6. 2 − 1 = 1. 23 − 7 = 16."],
+    [1, 100, 67, 77, "subtract-bridge", "Add 33 to reach 100, then 44 to reach 144. 33 + 44 = 77."],
     [1, 100, 86, 26, "subtract-bridge", "Add 14 to reach 100, then 12 to reach 112. 14 + 12 = 26."],
+    [1, 100, 7, 97, "subtract-bridge", "Add 93 to reach 100, then 4 to reach 104. 93 + 4 = 97."],
     [1, 100, 65, 35, "subtract-bridge", "Count up 35 from 65 to 100."],
     [1, 100, 42, 44, "subtract-place", "6 − 2 = 4. 8 − 4 = 4. 86 − 42 = 44."],
     [2, 12, 7, 8, "multiply-facts", "7 × 8 = 56."],
@@ -113,4 +116,12 @@ test("expression keys coalesce commutative pairs and preserve inverse operations
   assert.equal(key({ a: 15, b: 8, op: "−" }), "15−8");
   assert.equal(key({ a: 56, b: 7, op: "÷" }), "56÷7");
   assert.equal(key({ a: 56, b: 8, op: "÷" }), "56÷8");
+});
+
+test("subtraction hints never offer a second method for the same expression", () => {
+  for (const p of globalThis.MathKit.problems("subtract-bridge")) {
+    const text = hint(p);
+    if (p.a < 100) assert.match(text, /^Borrow 1 ten\./, key(p));
+    else assert.match(text, p.a === 100 ? /^Count up \d+ from \d+ to 100\.$/ : /^Add \d+ to reach 100, then \d+ to reach \d+\./, key(p));
+  }
 });

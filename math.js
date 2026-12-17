@@ -14,13 +14,21 @@
     return `${a % 10} ${op} ${b % 10} = ${ones}. ${left} ${op} ${right}${carry ? " + 1" : ""} = ${tens}. ${a} ${op} ${b} = ${answer}.`;
   }
 
-  function countUp({ a, b, answer }) {
-    const place = a % 100 < b % 100 ? 100 : 10;
-    const bridge = Math.ceil(b / place) * place;
-    const firstStep = bridge - b;
-    const secondStep = a - bridge;
-    if (secondStep === 0) return `Count up ${firstStep} from ${b} to ${a}.`;
-    return `Add ${firstStep} to reach ${bridge}, then ${secondStep} to reach ${a}. ${firstStep} + ${secondStep} = ${answer}.`;
+  // Count up from b to the landmark (10 for small facts, 100 for larger gaps), then on to a.
+  function countUp({ a, b, answer }, landmark) {
+    if (a === landmark) return `Count up ${answer} from ${b} to ${a}.`;
+    const firstStep = landmark - b;
+    const secondStep = a - landmark;
+    return `Add ${firstStep} to reach ${landmark}, then ${secondStep} to reach ${a}. ${firstStep} + ${secondStep} = ${answer}.`;
+  }
+
+  // Below 100, regroup one ten into ones. The tens line still shows the lost ten for a one-digit b.
+  function borrow({ a, b, answer }) {
+    const ones = a % 10 + 10;
+    const left = Math.floor(a / 10) - 1;
+    const bTens = Math.floor(b / 10);
+    const tens = bTens ? `${left} − ${bTens} = ${left - bTens}` : `${left + 1} − 1 = ${left}`;
+    return `Borrow 1 ten. ${ones} − ${b % 10} = ${ones - b % 10}. ${tens}. ${a} − ${b} = ${answer}.`;
   }
 
   function multiplyFromAnchor(factor, otherFactor, anchor, answer) {
@@ -87,15 +95,15 @@
         example: "13 − 8 = 5 because 8 + 5 = 13",
         fact: true,
         matches: ({ b, answer }) => b < 10 && answer < 10,
-        explain: (p) => trainable(p) ? countUp(p) : recall(p),
+        explain: (p) => trainable(p) ? countUp(p, 10) : recall(p),
       },
       {
         id: "subtract-bridge",
         name: "Subtract across a ten or hundred",
-        tip: "Count up from the smaller number through a round ten or hundred.",
-        example: "83 − 47 = 3 + 33 = 36. Count from 47 to 50, then to 83.",
+        tip: "Below 100, borrow one ten. From 100 up, count up to 100 and then on to the first number.",
+        example: "144 − 67 = 33 + 44 = 77. Count from 67 to 100, then to 144.",
         matches: ({ a, b }) => a % 10 < b % 10 || a % 100 < b % 100,
-        explain: countUp,
+        explain: (p) => p.a < 100 ? borrow(p) : countUp(p, 100),
       },
       {
         id: "subtract-place",
