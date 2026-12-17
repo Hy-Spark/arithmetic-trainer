@@ -298,3 +298,17 @@ test('missed facts take priority over targeted checks when capping at five', () 
   assert.equal(reviews[focus].facts.length, 5)
   assert.equal(reviews[focus].facts.filter((i) => i.error).length, 4)
 })
+test('single-digit subtraction is sprint-only, even with old review data', () => {
+  const focus = 'subtract-facts'
+  const old = {a:9,b:4,op:'−',answer:5,family:focus,error:true,ms:2200}
+  const history = [sprint([old,old]),sprint([old,old])]
+  const reviews = {[focus]:{level:0, due:0, facts:[old]}}
+  assert.deepEqual(Planner.stalls(history,focus),[])
+  assert.equal(suggest(history),undefined)
+  for (const review of [true,false]) {
+    const set=setFor(focus,review,{history,reviews},old)
+    assert.equal(set.length,12)
+    assert.ok(set.every(p=>p.a>10 && p.family===focus))
+  }
+  assert.ok(MathKit.problems(focus).some(p=>key(p)===key(old)))
+})

@@ -1,6 +1,6 @@
 // Scheduling is by local calendar day. Only a due check can promote a review.
 ;(function () {
-  const { families, random, key, problems } = MathKit
+  const { families, random, key, problems, trainable } = MathKit
   const gaps = [1, 3, 7, 14, 30]
   // Stall evidence: last 10 uninterrupted sprints. Slow means at least 1.5×
   // and 500 ms over the family's own sprint median (needs 5 timed samples).
@@ -24,7 +24,7 @@
     const samples = history
       .filter((r) => r.mode === 'sprint' && !r.interrupted)
       .slice(-5)
-      .flatMap((r) => r.items.filter((i) => !i.timeout))
+      .flatMap((r) => r.items.filter((i) => !i.timeout && trainable(i)))
     const typical = median(samples.map((i) => i.ms))
     const ranks = families
       .filter((f) => !op || f.op === op)
@@ -55,7 +55,7 @@
     if (!recent.length) return []
     const timed = recent
       .flatMap((at) => history[at].items || [])
-      .filter((i) => i.family === familyId && !i.timeout && Number.isFinite(i.ms))
+      .filter((i) => i.family === familyId && trainable(i) && !i.timeout && Number.isFinite(i.ms))
       .map((i) => i.ms)
     const typical = timed.length >= stallRule.paced ? median(timed) : Infinity
     const slow = (i) =>
@@ -67,7 +67,7 @@
       const r = history[at]
       if (r.interrupted) continue
       for (const i of r.items || []) {
-        if (i.family !== familyId || i.timeout) continue
+        if (i.family !== familyId || !trainable(i) || i.timeout) continue
         const k = key(i)
         if (r.mode !== 'sprint') {
           if (unassisted(i)) facts.delete(k)
@@ -111,7 +111,7 @@
     if (!strong) level--
     level = Math.max(0, Math.min(gaps.length - 1, level))
     let due = today + gaps[level]
-    const facts = new Map((prev?.facts || []).map((i) => [key(i), i]))
+    const facts = new Map((prev?.facts || []).filter(trainable).map((i) => [key(i), i]))
     if (isFact(id)) {
       for (const i of focus) {
         const k = key(i)
@@ -129,7 +129,7 @@
   }
   function usable(p) {
     return (
-      p &&
+      p && trainable(p) &&
       [p.a, p.b, p.answer].every(Number.isInteger) &&
       solve[p.op]?.(p.a, p.b) === p.answer &&
       families.some((f) => f.id === p.family && f.op === p.op)
@@ -165,6 +165,7 @@
       const fresh = []
       const recent = []
       for (const p of problems(focus)) {
+        if (!trainable(p)) continue
         const k = key(p)
         if (used.has(k)) continue
         const candidates = previous.has(k) ? recent : fresh
@@ -184,7 +185,7 @@
       for (let n = 0; n < pool.length; n++) {
         let p
         for (let j = 0; j < 150; j++) {
-          p = random()
+          do { p = random() } while (!trainable(p))
           if (!used.has(key(p)) && (j >= 80 || !previous.has(key(p)))) break
         }
         place(n, p)
