@@ -29,7 +29,8 @@
     if (offset === 0) return `${factor} × ${otherFactor} = ${baseProduct}.`;
     const adjustment = Math.abs(offset) * otherFactor;
     const op = offset < 0 ? "−" : "+";
-    return `${anchor} × ${otherFactor} = ${baseProduct}. Then ${baseProduct} ${op} ${adjustment} = ${answer}.`;
+    const delta = Math.abs(offset) === 1 ? otherFactor : `(${Math.abs(offset)} × ${otherFactor})`;
+    return `${factor} × ${otherFactor} = (${anchor} × ${otherFactor}) ${op} ${delta} = ${baseProduct} ${op} ${adjustment} = ${answer}.`;
   }
 
   function multiplyFact({ a, b, answer }) {
