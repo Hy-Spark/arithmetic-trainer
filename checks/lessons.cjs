@@ -5,7 +5,7 @@ const path = require('node:path')
 ;(async () => {
   const browser = await chromium.launch({ channel: 'msedge' })
   try {
-    const page = await browser.newPage()
+    const page = await browser.newPage({ reducedMotion: 'no-preference' })
     page.setDefaultTimeout(3000)
     page.on('pageerror', (e) => {
       console.error(e)
@@ -20,6 +20,20 @@ const path = require('node:path')
       await page.locator('#step-answer').fill(String(n))
       await page.keyboard.press('Enter')
     }
+    const scene = page.locator('.blackboard .scene')
+    const runningAnimation = () =>
+      scene.evaluate((el) =>
+        el
+          .getAnimations({ subtree: true })
+          .some((a) => a.playState === 'running'),
+      )
+    const animationCount = () =>
+      scene.evaluate((el) => el.getAnimations({ subtree: true }).length)
+    const wrongFirst = [
+      'learn:add-bridge:0',
+      'learn:multiply-round:0',
+      'learn:divide-chunks:1',
+    ]
     await page.goto(pathToFileURL(path.resolve('index.html')).href)
     await click('methods')
     const levels = await page
@@ -31,9 +45,9 @@ const path = require('node:path')
     )
     assert.equal(levels[0], 'learn:add-bridge:0')
     for (const [i, action] of levels.entries()) {
-      const [_, id, n] = action.split(':')
       await page.setViewportSize({ width: i % 2 ? 360 : 1280, height: 810 })
       await click(action)
+      assert.equal(await scene.count(), 1, action)
       assert.ok((await page.locator('.equations li').count()) >= 2)
       const example = page.locator('.blackboard h2')
       const original = await example.innerText()
@@ -43,22 +57,21 @@ const path = require('node:path')
         assert.ok(written.includes('8 + 9 = 17'))
         assert.match(written, /6 \+ 3 \+ 1 = 10/)
       }
-      if (/:(add|subtract)-/.test(action)) {
-        const scene = page.locator('.scene')
-        const prior = await scene.innerHTML()
-        assert.ok(
-          await scene.evaluate(
-            (el) => el.getAnimations({ subtree: true }).length > 0,
-          ),
-          action,
-        )
-        await click('replay')
-        assert.equal(await scene.innerHTML(), prior)
-        await click('another')
-        assert.notEqual(await example.innerText(), original)
-        assert.notEqual(await scene.innerHTML(), prior)
-      }
+      const prior = await scene.innerHTML()
+      assert.ok(await runningAnimation(), action)
+      const previousScene = await scene.elementHandle()
+      await click('replay')
+      assert.equal(await previousScene.evaluate((el) => el.isConnected), false)
+      await previousScene.dispose()
+      assert.equal(await scene.innerHTML(), prior)
+      assert.ok(await runningAnimation(), action)
+      await click('another')
+      assert.notEqual(await example.innerText(), original)
+      assert.notEqual(await scene.innerHTML(), prior)
+      assert.ok(await runningAnimation(), action)
       await click('guide')
+      assert.equal(await page.locator('.motion').count(), 0)
+      assert.equal(await page.locator('.equations li').count(), 0)
       const expected = await page.evaluate(() =>
         study.level.steps(study.guided).map((s) => s.answer),
       )
@@ -71,12 +84,20 @@ const path = require('node:path')
         await click('reveal')
         assert.ok(await page.locator('#step-feedback li').count())
       }
-      for (const answer of expected) {
+      for (const [part, answer] of expected.entries()) {
         await enter(answer)
+        assert.equal(
+          await page.locator('#step-feedback .scene').count(),
+          part === expected.length - 1 ? 1 : 0,
+          action,
+        )
         await page.keyboard.press('Enter')
       }
+      const missFirst = wrongFirst.includes(action)
+      const score = missFirst ? 2 : 3
       for (let j = 0; j < 3; j++) {
         assert.equal(await page.locator('.motion').count(), 0)
+        assert.equal(await page.locator('.equations li').count(), 0)
         const question = await page.locator('.exercise h1').innerText()
         const [a, op, b] = question.split(' ')
         const result = {
@@ -85,12 +106,26 @@ const path = require('node:path')
           '×': a * b,
           '÷': a / b,
         }[op]
-        await enter(i === 0 && j === 0 ? result + 1 : result)
+        const missed = missFirst && j === 0
+        await enter(missed ? result + 1 : result)
+        assert.equal(
+          await page.locator('#step-feedback .scene').count(),
+          missed ? 1 : 0,
+          action,
+        )
         await page.keyboard.press('Enter')
       }
       assert.equal(
         await page.locator('h1').innerText(),
-        (i ? 3 : 2) + ' of 3 correct',
+        score + ' of 3 correct',
+      )
+      assert.equal(
+        await page.locator('details[open]').count(),
+        missFirst ? 1 : 0,
+      )
+      assert.equal(
+        await page.locator('details[open] .scene').count(),
+        missFirst ? 1 : 0,
       )
       assert.ok(
         await page.evaluate(
@@ -99,7 +134,6 @@ const path = require('node:path')
         action,
       )
       if (!i) {
-        assert.equal(await page.locator('details[open]').count(), 1)
         await click('apply')
         assert.match(await page.locator('label').innerText(), /without a hint/)
         await page.keyboard.press('Escape')
@@ -108,33 +142,21 @@ const path = require('node:path')
       await click('methods')
       assert.match(
         await page.locator('[data-go="' + action + '"]').innerText(),
-        new RegExp((i ? 3 : 2) + '/3'),
+        new RegExp(score + '/3'),
       )
     }
     await page.reload()
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await click('methods')
-    await click('learn:add-bridge:1')
-    assert.equal(
-      await page
-        .locator('.scene')
-        .evaluate((el) => el.getAnimations({ subtree: true }).length),
-      0,
-    )
-    assert.equal(await page.locator('.replay').innerText(), 'Play animation')
-    await click('replay')
-    assert.ok(
-      await page
-        .locator('.scene')
-        .evaluate((el) => el.getAnimations({ subtree: true }).length > 0),
-    )
-    await click('another')
-    assert.equal(
-      await page
-        .locator('.scene')
-        .evaluate((el) => el.getAnimations({ subtree: true }).length),
-      0,
-    )
+    for (const action of wrongFirst) {
+      await click('methods')
+      await click(action)
+      assert.equal(await animationCount(), 0, action)
+      assert.equal(await page.locator('.replay').innerText(), 'Play animation')
+      await click('replay')
+      assert.ok(await runningAnimation(), action)
+      await click('another')
+      assert.equal(await animationCount(), 0, action)
+    }
     await click('methods')
     assert.equal(
       await page
@@ -156,7 +178,7 @@ const path = require('node:path')
       0,
     )
     console.log(
-      '21 lesson paths passed in Edge, including retry, scores and reset.',
+      '21 lesson paths passed in Edge, including animation, retry, scores and reset.',
     )
   } finally {
     await browser.close()

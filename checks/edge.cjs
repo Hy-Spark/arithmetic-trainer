@@ -3,7 +3,10 @@ const { chromium } = require('playwright-core'),
 ;(async () => {
   const b = await chromium.launch({ channel: 'msedge', headless: true })
   try {
-    const page = await b.newPage({ viewport: { width: 1280, height: 900 } })
+    const page = await b.newPage({
+      viewport: { width: 1280, height: 900 },
+      reducedMotion: 'no-preference',
+    })
     page.setDefaultTimeout(2500)
     page.on('pageerror', (e) => {
       console.error(e)
@@ -30,6 +33,7 @@ const { chromium } = require('playwright-core'),
     await page.locator('.primary').click()
     assert.equal(await page.locator('#help').innerText(), 'Show answer')
     await click('hint')
+    assert.equal(await page.locator('#help .motion').count(), 0)
     await page.keyboard.type('0')
     await page.keyboard.press('Backspace')
     for (let i = 0; i < 12; i++) await solve()
@@ -42,6 +46,8 @@ const { chromium } = require('playwright-core'),
     assert.match(await page.locator('.sheet').innerText(), /In 3 days/)
     assert.match(await page.locator('.sheet').innerText(), /Previous set/)
     await click('sprint')
+    await page.keyboard.press('?')
+    assert.equal(await page.locator('#help').innerText(), '')
     for (let i = 0; i < 14; i++) await solve()
     await page.clock.fastForward(120001)
     assert.equal((await page.locator('details').count()) >= 12, true)
@@ -96,7 +102,16 @@ const { chromium } = require('playwright-core'),
     await click('report:0')
     const rows = page.locator('details')
     assert.equal(await rows.last().locator('[data-go^="drill:"]').count(), 0)
-    await rows.nth(1).locator('summary').click()
+    const productRow = rows.nth(1)
+    assert.equal(await productRow.locator('.motion').count(), 0)
+    await productRow.locator('summary').click()
+    const productScene = productRow.locator('.scene')
+    await productScene.waitFor()
+    assert.ok(
+      await productScene.evaluate(
+        (el) => el.getAnimations({ subtree: true }).length > 0,
+      ),
+    )
     await click('learn:multiply-round:0:0:1')
     assert.equal(await page.locator('.blackboard h2').innerText(), '7 × 59')
     await click('progress')
@@ -155,27 +170,72 @@ const { chromium } = require('playwright-core'),
       family: 'subtract-facts',
       ms: 800,
     }
-    await seed([{ ...sprint, items: [carry, simple] }])
+    const division = {
+      a: 322,
+      b: 7,
+      op: '÷',
+      answer: 46,
+      family: 'divide-chunks',
+      ms: 5200,
+    }
+    await seed([{ ...sprint, score: 3, items: [carry, division, simple] }])
     await click('progress')
     await click('report:0')
     assert.equal(await rows.last().locator('button').count(), 0)
+    const divisionRow = rows.nth(1)
+    const divisionScene = divisionRow.locator('.scene')
+    assert.equal(await divisionScene.count(), 0)
+    await divisionRow.locator('summary').click()
+    await divisionScene.waitFor()
+    assert.ok(
+      await divisionScene.evaluate(
+        (el) => el.getAnimations({ subtree: true }).length > 0,
+      ),
+    )
+    await divisionRow.locator('summary').click()
+    await divisionScene.waitFor({ state: 'detached' })
+    await divisionRow.locator('summary').click()
+    await divisionScene.waitFor()
+    await click('learn:divide-chunks:1:0:1')
+    assert.equal(await page.locator('.blackboard h2').innerText(), '322 ÷ 7')
+    await click('progress')
+    await click('report:0')
     await rows.first().locator('summary').click()
     await rows.first().locator('.motion').waitFor()
     await click('learn:add-bridge:1:0:0')
     assert.equal(await page.locator('.blackboard h2').innerText(), '68 + 39')
-    await click('lesson:add-bridge')
-    await click('practice:add-bridge')
-    await page.keyboard.press('?')
-    assert.equal(await page.locator('#help .scene').count(), 1)
-    await click('replay')
-    assert.ok(
-      await page
-        .locator('#answer')
-        .evaluate((el) => document.activeElement === el),
-    )
-    await solve()
-    assert.equal(await page.locator('#help .scene').count(), 0)
-    await page.keyboard.press('Escape')
+    await click('home')
+    const focusSkills = [
+      [0, 'add-bridge'],
+      [2, 'multiply-round'],
+      [3, 'divide-chunks'],
+    ]
+    for (const [operation, family] of focusSkills) {
+      await click('op:' + operation)
+      await click('lesson:' + family)
+      await click('practice:' + family)
+      const hint = page.locator('#help .scene')
+      assert.equal(await hint.count(), 0, family)
+      await solve()
+      await solve()
+      assert.equal(await page.locator('#help').innerText(), 'Show hint')
+      await page.keyboard.press('?')
+      assert.equal(await hint.count(), 1, family)
+      assert.ok(
+        await hint.evaluate(
+          (el) => el.getAnimations({ subtree: true }).length > 0,
+        ),
+        family,
+      )
+      await click('replay')
+      assert.ok(
+        await page.locator('#answer').evaluate((el) => el.matches(':focus')),
+      )
+      await solve()
+      assert.equal(await hint.count(), 0, family)
+      assert.equal(await page.locator('#help').innerText(), 'Show hint')
+      await page.keyboard.press('Escape')
+    }
   } finally {
     await b.close()
   }
