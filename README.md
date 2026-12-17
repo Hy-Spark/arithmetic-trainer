@@ -20,4 +20,4 @@ Open **index.html** in Edge or Chrome. Everything runs locally, including the fo
 
 ## Development
 
-No build step. Run `node --test` for arithmetic, curriculum and scheduling tests. For browser tests, make `playwright-core` available to Node and run `node checks/edge.cjs` and `node checks/lessons.cjs` with Microsoft Edge installed. Both use temporary browser profiles.
+No build step. Run `node --test` for arithmetic, curriculum and scheduling tests. For browser tests, make `playwright-core` available to Node and run `node checks/edge.cjs`, `node checks/lessons.cjs` and `node checks/diagrams.cjs` with Microsoft Edge installed. The last check renders every multiplication and division problem at a 320px viewport and checks for clipped text. All use temporary browser profiles.
