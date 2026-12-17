@@ -208,10 +208,17 @@ function advanceLesson() {
           answer,
           correct,
         }) => `<details ${correct ? '' : 'open'}><summary>${expression(p)} = ${p.answer}<small class="${correct ? 'right' : 'retry'}">${correct ? 'Correct' : 'You entered ' + answer}</small></summary>
-    <div class="method">${visual(p, level)}${workedSteps(level.steps(p))}</div></details>`,
+    <div class="method"><div class="solution-visual">${correct ? '' : visual(p, level)}</div>${workedSteps(level.steps(p))}</div></details>`,
       )
       .join('')}</div>
     <div class="actions">${score === 3 ? next + retry : retry + button('learn:' + id + ':' + index, 'Review method', 'outline')}</div>`)
+  main.querySelectorAll('.list details').forEach((row, i) => {
+    const target = row.querySelector('.solution-visual')
+    row.ontoggle = () => {
+      if (!row.open) target.replaceChildren()
+      else if (!target.firstChild) target.innerHTML = visual(results[i].p, level)
+    }
+  })
 }
 function startCheck() {
   if (study.results.length) {

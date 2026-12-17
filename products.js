@@ -166,7 +166,7 @@
       },
       {
         title: "Find the tens, then the ones",
-        why: "Find how many groups of ten fit. The remainder gives the ones through a single table fact.",
+        why: "Multiply the divisor by ten and see how many times that fits. Divide what’s left by the original divisor to get the ones digit.",
         example: [322, 7],
         // Skip quotients equal to their own leftover (45 ÷ 3 leaves 15), which
         // would make the middle step look like the answer.
@@ -179,13 +179,13 @@
           const rest = a - chunk;
           return [
             step(
-              `How many ${big}s fit in ${a}?`,
+              `How many groups of ${big} fit in ${a}?`,
               chunks,
               `${chunks} × ${big} = ${chunk} fits, but ${chunks + 1} × ${big} = ${chunk + big} is more than ${a}.`,
             ),
-            step(`Take away those ${big}s. What is ${a} − ${chunk}?`, rest, `${a} − ${chunk} = ${rest}.`),
+            step(`Take away those groups. What is ${a} − ${chunk}?`, rest, `${a} − ${chunk} = ${rest}.`),
             step(
-              `Those ${big}s are ${tens} groups of ${b}. What is ${a} ÷ ${b}?`,
+              `You have ${tens} groups of ${b}. Divide the rest and combine. What is ${a} ÷ ${b}?`,
               answer,
               `${rest} ÷ ${b} = ${answer - tens} and ${tens} + ${answer - tens} = ${answer}, so ${a} ÷ ${b} = ${answer}.`,
             ),
