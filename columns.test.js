@@ -87,7 +87,78 @@ test('68 + 39 merges 8 and 9 into 17, carries the ten to 6 and 3, then lands on 
   const six = finalTexts(html).find((t) => t.cls === 'qc-digit' && t.s === '6')
   assert.equal(carry[0].x, six.x, 'carry sits above the tens column')
   assert.ok(carry[0].y < six.y)
-  assert.ok(p.duration >= 5000 && p.duration <= 8000, p.duration)
+  assert.ok(p.duration >= 7000 && p.duration <= 11000, p.duration)
+})
+
+// Each moving text with the custom properties of every animation group around it, outermost first.
+function movers(html) {
+  const out = []
+  const walk = (n, anims, tmp) => {
+    const cls = classes(n)
+    const kind = cls.find((c) => /^qc-(x|y|grow|on|off|fade)$/.test(c))
+    const vars = kind ? Object.fromEntries(n.attrs.style.split(';').map((kv) => kv.split(':')).map(([k, v]) => [k.slice(2), parseFloat(v)])) : null
+    const here = kind ? [...anims, { k: kind.slice(3), ...vars }] : anims
+    if (n.tag === 'text' && here.some((a) => a.k === 'x' || a.k === 'y')) out.push({ s: content(n), x: +n.attrs.x, y: +n.attrs.y, anims: here, tmp })
+    for (const c of n.children ?? []) walk(c, here, tmp || cls.includes('qc-tmp'))
+  }
+  walk(parse(html), [], false)
+  return out
+}
+
+test('the whole total shows before its carry leaves, and the carry travels in the gap between columns', () => {
+  const html = render({ a: 68, b: 39, op: '+' })
+  assert.doesNotMatch(html, /qc-copy/, 'no copies are thrown into the answer row')
+  const [carry, ...rest] = movers(html)
+  assert.equal(rest.length, 0, 'only the carry moves')
+  assert.equal(carry.s, '1')
+  const xs = carry.anims.filter((a) => a.k === 'x')
+  const y = carry.anims.find((a) => a.k === 'y')
+  const on = carry.anims.find((a) => a.k === 'on')
+  assert.equal(xs.length, 2)
+  // It starts in its own column: the step out to the gap and the step back cancel.
+  assert.equal(xs[0].dx + xs[1].dx, 0)
+  assert.equal(xs[0].dx, 26, 'it climbs half a column to the right of its place, in the empty gap')
+  const inner = xs[1]
+  assert.ok(inner.t + inner.d <= y.t + 0.002 && y.t + y.d <= xs[0].t + 0.002, 'step aside, climb, then step across')
+  assert.ok(y.dy > 100, 'it starts in the answer row')
+  // The 1 appears with the 7 so 17 reads whole, and the split waits more than a second.
+  const seven = parse(html)
+  const pops = []
+  const find = (n, t) => {
+    const cls = classes(n)
+    const here = cls.includes('qc-on') ? parseFloat(n.attrs.style.match(/--t:([\d.]+)s/)[1]) : t
+    if (n.tag === 'text' && cls.includes('qc-ans')) pops.push({ s: content(n), t: here })
+    for (const c of n.children ?? []) find(c, here)
+  }
+  find(seven)
+  assert.equal(pops.find((p) => p.s === '7').t, on.t)
+  assert.ok(inner.t - on.t >= 1.2, 'the whole total stays readable before the carry moves')
+  const split = +html.match(/class="qc-part" style="--t:([\d.]+)s">Keep 7 ones/)[1]
+  assert.ok(split > on.t + 1 && split <= inner.t)
+})
+
+test('operands are spotlit in place and only carries or traded units move', () => {
+  for (const [q, moving] of [
+    [{ a: 42, b: 35, op: '+' }, 0],
+    [{ a: 999, b: 999, op: '+' }, 2],
+    [{ a: 7, b: 46, op: '×', family: 'multiply-place' }, 1],
+    [{ a: 86, b: 42, op: '−' }, 0],
+    [{ a: 83, b: 47, op: '−' }, 1],
+    [{ a: 103, b: 47, op: '−' }, 2],
+    [{ a: 1000, b: 1, op: '−' }, 3],
+  ]) {
+    const html = render(q)
+    const m = movers(html)
+    assert.equal(m.length, moving, `${q.a} ${q.op} ${q.b}`)
+    assert.ok(m.every((t) => t.s === '1' || q.op === '×'), 'moving digits are single carried or traded units')
+    assert.ok((html.match(/class="qc-spot"/g) ?? []).length > plan(q).answerDigits.length, 'operands are spotlit')
+  }
+  // A traded unit passes the zero place as a 10 that is cleared before 9 is written there.
+  const html = render({ a: 103, b: 47, op: '−' })
+  const ten = movers(html).find((t) => t.tmp)
+  const off = ten.anims.find((a) => a.k === 'off')
+  const nine = html.match(/<g class="qc-on" style="--t:([\d.]+)s[^"]*"><text[^>]*>9<\/text>/)
+  assert.ok(off && nine && off.t + off.d <= +nine[1] + 0.002, 'the 10 has gone before the 9 appears')
 })
 
 test('no-carry addition and direct subtraction use no notes', () => {
@@ -131,7 +202,7 @@ test('every generator problem has correct working and readable static markup', (
     const p = plan(q)
     const label = `${q.a}${q.op}${q.b}`
     assert.equal(p.answerDigits, String(q.answer), label)
-    assert.ok(p.duration > 2000 && p.duration < 12000, label)
+    assert.ok(p.duration > 2000 && p.duration < 15000, label)
     assert.equal(p.steps.at(-1), `${q.a} ${q.op} ${q.b} = ${q.answer}`)
     assert.ok(p.steps.every((s) => !/undefined|NaN/.test(s)), label)
 
