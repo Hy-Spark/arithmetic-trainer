@@ -29,5 +29,17 @@
     return { id, index, level, sample, guided, checks }
   }
 
-  globalThis.Lessons = { levels, build }
+  function match(p) {
+    // Prefer the more specific extension, e.g. compensation for +39.
+    return levels[p.family].findLast((level) => level.accepts(p))
+  }
+  function explain(p) {
+    const method = match(p)
+    if (!method) return MathKit.hint(p)
+    return method
+      .steps(p)
+      .map((step) => step.explanation)
+      .join(' ')
+  }
+  globalThis.Lessons = { levels, build, match, explain }
 })()

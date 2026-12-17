@@ -55,3 +55,12 @@ test('example, guided question and checks are distinct, in-level and fresh on re
       )
     }
 })
+test('practice help uses the lesson route and falls back for one-step problems', () => {
+  for (const f of families)
+    for (const p of problems(f.id)) {
+      const method = Lessons.match(p)
+      const text = Lessons.explain(p)
+      assert.ok(text.match(/\d+/g).includes(String(p.answer)), key(p))
+      if (method) assert.ok(text.startsWith(method.steps(p)[0].explanation))
+    }
+})

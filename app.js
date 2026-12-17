@@ -1,4 +1,4 @@
-const { families, random, hint, key } = MathKit
+const { families, random, key } = MathKit
 const { day, median, suggest, schedule, setFor, stalls } = Planner
 const ops = ['+', '−', '×', '÷']
 const names = ['Addition', 'Subtraction', 'Multiplication', 'Division']
@@ -198,8 +198,9 @@ function nextItem() {
   input.focus()
   document.querySelector('#help').innerHTML = sprint
     ? ''
-    : (cue ? `<p>${n === 0 ? firstStep(p) : family(p.family).tip}</p>` : '') +
-      button('hint', 'Show hint', 'link')
+    : (cue
+        ? `<p>${Lessons.match(p)?.title || (n === 0 ? firstStep(p) : family(p.family).tip)}</p>`
+        : '') + button('hint', 'Show hint', 'link')
   run.start = performance.now()
 }
 function firstStep({ family: id, a, b, answer }) {
@@ -277,6 +278,18 @@ function comparison(r) {
 function breakdown(r) {
   const session = state.history.indexOf(r)
   const rows = r.items.map((i, index) => {
+    const method = Lessons.match(i)
+    const teach =
+      method && r.mode === 'sprint'
+        ? button(
+            'learn:' +
+              i.family +
+              ':' +
+              Lessons.levels[i.family].indexOf(method),
+            'Learn this method',
+            'link',
+          )
+        : ''
     const status = i.timeout
       ? 'Time up'
       : i.hint
@@ -297,7 +310,7 @@ function breakdown(r) {
           )
         : ''
     return `<details><summary><span>${expression(i)} = ${i.answer}</span><small>${status} · ${fmt(i.ms)}</small></summary>
-      <div class="method"><b>${family(i.family).name}</b><p>${hint(i)}</p>${action}</div></details>`
+      <div class="method"><b>${method?.title || family(i.family).name}</b><p>${Lessons.explain(i)}</p>${action || teach ? `<div class="method-actions">${teach}${action}</div>` : ''}</div></details>`
   })
   return `<h2>Problem breakdown</h2><p>${r.mode === 'sprint' && r.score ? 'Open a problem to see the method or start a 12-problem set.' : 'Open a problem to see the method.'}</p>
     <div class="list">${rows.join('')}</div>`
@@ -472,7 +485,7 @@ function act(action) {
       break
     case 'hint':
       run.item.hint = true
-      document.querySelector('#help').textContent = hint(run.item)
+      document.querySelector('#help').textContent = Lessons.explain(run.item)
       document.querySelector('#answer').focus()
       break
     case 'exit':

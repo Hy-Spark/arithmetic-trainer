@@ -86,8 +86,8 @@
     ],
     "multiply-by-ten": [
       {
-        title: "Add groups to 10 groups",
-        why: "Eleven groups are ten groups and one more, and twelve groups are ten groups and two more. Ten groups only needs a zero on the end.",
+        title: "Build ×11 and ×12 from ×10",
+        why: "Multiply a whole number by ten by appending a zero. For eleven groups, add one more group, and for twelve, add two.",
         example: [12, 38],
         accepts: (p) => p.family === "multiply-by-ten" && (p.a === 11 || p.a === 12),
         steps({ a, b, answer }) {
@@ -104,7 +104,7 @@
         },
       },
       {
-        title: "Take one group from 10 groups",
+        title: "Build ×9 by subtracting one group",
         why: "Nine groups are one group fewer than ten groups. Find ten groups, then subtract one group instead of adding.",
         example: [9, 47],
         accepts: (p) => p.family === "multiply-by-ten" && p.a === 9,
@@ -124,7 +124,7 @@
     ],
     "multiply-round": [
       {
-        title: "Round a 9 up, then take one group away",
+        title: "Round up when the factor ends in 9",
         why: "A number ending in 9 is one less than a round ten. Multiply by the round ten, then take away the one extra group.",
         example: [7, 49],
         accepts: (p) => p.family === "multiply-round" && p.b % 10 === 9,
@@ -138,7 +138,7 @@
         },
       },
       {
-        title: "Round a 1 down, then add one group",
+        title: "Round down when the factor ends in 1",
         why: "A number ending in 1 is one more than a round ten. Multiply by the round ten, then add the missing group, the reverse of the 9 rule.",
         example: [6, 41],
         accepts: (p) => p.family === "multiply-round" && p.b % 10 === 1,
@@ -250,7 +250,7 @@
       },
       {
         title: "Divide by 10, then double",
-        why: "When the number already ends in 0, divide by 10 first. Each ten holds two fives, so double the number of tens.",
+        why: "When a whole number ends in 0, drop the final zero to divide by 10. For ÷5, double that result because each ten holds two fives.",
         example: [240, 5],
         accepts: (p) => p.family === "divide-by-five-ten" && p.b === 5 && p.a % 10 === 0,
         steps({ a, answer }) {

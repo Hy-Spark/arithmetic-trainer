@@ -94,8 +94,12 @@ const { chromium } = require('playwright-core'),
     await click('progress')
     await click('report:0')
     const rows = page.locator('details')
-    assert.equal(await rows.last().locator('button').count(), 0)
+    assert.equal(await rows.last().locator('[data-go^="drill:"]').count(), 0)
     await rows.nth(1).locator('summary').click()
+    assert.equal(
+      await rows.nth(1).locator('[data-go="learn:multiply-round:0"]').count(),
+      1,
+    )
     await click('drill:0:1')
     for (let n = 0; n < 12; n++) {
       assert.notEqual(await page.locator('label').innerText(), '7 × 49 =')
