@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" fill="none">
+<defs>
+ <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse" patternTransform="skewX(-18)"><path d="M0 32V0H32" stroke="#a59aff" stroke-opacity=".27"/></pattern>
+ <linearGradient id="fade"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/></linearGradient>
+ <mask id="m"><rect width="480" height="300" fill="url(#fade)"/></mask>
+ <path id="spark" d="M0-18Q1-2 15 0Q1 2 0 18Q-2 2-15 0Q-2-2 0-18"/>
+ <path id="tick" d="M0-70v9" stroke="#211c52" stroke-width="4" stroke-linecap="round"/>
+</defs>
+<rect width="480" height="300" fill="url(#grid)" mask="url(#m)"/>
+<path d="M-5 280Q200 280 315 156T504 27M0 308Q212 308 338 172T510 55M42 332Q242 332 358 190T510 84" stroke="#9289fa" stroke-width="1.5" opacity=".55"/>
+<g fill="#e2fe80"><use href="#spark" x="147" y="63"/><use href="#spark" x="411" y="198"/><use href="#spark" transform="translate(384 68) scale(.6)"/></g>
+<g stroke-linecap="round" stroke-width="5"><path d="M73 133h140M125 165h70M104 196h134" stroke="#b1aaff"/><path d="M115 107h137M51 165h55M149 220h84" stroke="#e4fc86"/></g>
+<g transform="translate(273 161) rotate(16)" stroke="#211c52" stroke-width="5" stroke-linejoin="round">
+ <rect x="-12" y="-112" width="24" height="36" fill="#ddd8ff"/><rect x="-25" y="-122" width="50" height="20" rx="5" fill="#e3fd86"/>
+ <path d="M-14-120v14m9-14v14m10-14v14m9-14v14" stroke-width="2.4"/>
+ <rect transform="rotate(48)" x="-14" y="-107" width="28" height="21" rx="5" fill="#ece9ff"/>
+ <circle cx="-7" cy="7" r="93" fill="#211c52"/><circle r="93" fill="#c6bfff"/>
+ <circle r="79" fill="#fffcf1"/>
+ <use href="#tick" transform="rotate(0)"/><use href="#tick" transform="rotate(30)"/><use href="#tick" transform="rotate(60)"/><use href="#tick" transform="rotate(90)"/><use href="#tick" transform="rotate(120)"/><use href="#tick" transform="rotate(150)"/><use href="#tick" transform="rotate(180)"/><use href="#tick" transform="rotate(210)"/><use href="#tick" transform="rotate(240)"/><use href="#tick" transform="rotate(270)"/><use href="#tick" transform="rotate(300)"/><use href="#tick" transform="rotate(330)"/>
+ <path d="M0 0V-58A58 58 0 0 1 51-28Z" fill="#daf96f" stroke="none"/>
+ <path d="M-10 12 54-36 3 6Z" fill="#5946ec"/><circle r="8" fill="#211c52"/>
+ <path d="M-16 37h32" stroke-width="4" stroke-linecap="round"/>
+</g></svg>
