@@ -127,6 +127,35 @@
         accepts: ({ a, b }) => a > 100 && b >= 10 && b < 90 && onesDigit(b) > 0,
         steps: (problem) => countUpThrough(problem, nextTen(problem.b), 100),
       },
+      {
+        title: "Shift both numbers equally",
+        why: "Adding the same amount to both numbers keeps the difference the same. Add just enough to round the number you subtract up to a multiple of ten.",
+        example: [83, 49],
+        visual: "shift",
+        accepts: ({ b }) => twoDigit(b) && onesDigit(b) >= 8,
+        steps({ a, b, answer }) {
+          const rounded = nextTen(b);
+          const shift = rounded - b;
+          const shifted = a + shift;
+          return [
+            {
+              prompt: `How much do you add to both numbers to bring ${b} to the next ten?`,
+              answer: shift,
+              explanation: `${b} + ${shift} = ${rounded}.`,
+            },
+            {
+              prompt: `Add ${shift} to ${a}. What is the new first number?`,
+              answer: shifted,
+              explanation: `${a} + ${shift} = ${shifted}.`,
+            },
+            {
+              prompt: `What is ${shifted} − ${rounded}?`,
+              answer,
+              explanation: `${a} − ${b} = ${shifted} − ${rounded} = ${answer}.`,
+            },
+          ];
+        },
+      },
     ],
     "subtract-place": [
       {
@@ -157,35 +186,6 @@
               prompt: `Put the digits together. What is ${a} − ${b}?`,
               answer,
               explanation: `${a} − ${b} = ${tens * 10} + ${ones} = ${answer}.`,
-            },
-          ];
-        },
-      },
-      {
-        title: "Shift both numbers to a round ten",
-        why: "Adding the same amount to both numbers keeps the difference the same. Add just enough to round the number you subtract up to a multiple of ten.",
-        example: [79, 38],
-        visual: "shift",
-        accepts: ({ b }) => twoDigit(b) && onesDigit(b) >= 8,
-        steps({ a, b, answer }) {
-          const rounded = nextTen(b);
-          const shift = rounded - b;
-          const shifted = a + shift;
-          return [
-            {
-              prompt: `How much do you add to both numbers to bring ${b} to the next ten?`,
-              answer: shift,
-              explanation: `${b} + ${shift} = ${rounded}.`,
-            },
-            {
-              prompt: `Add ${shift} to ${a}. What is the new first number?`,
-              answer: shifted,
-              explanation: `${a} + ${shift} = ${shifted}.`,
-            },
-            {
-              prompt: `What is ${shifted} − ${rounded}?`,
-              answer,
-              explanation: `${a} − ${b} = ${shifted} − ${rounded} = ${answer}.`,
             },
           ];
         },

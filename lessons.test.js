@@ -7,11 +7,12 @@ require('./lessons.js')
 const { families, problems, key } = MathKit
 const { levels, build } = Lessons
 
-test('every skill teaches two methods or levels with valid steps throughout its range', () => {
+test('only procedural skills have lessons and all levels have valid steps', () => {
   assert.deepEqual(Object.keys(levels).sort(), families.map((f) => f.id).sort())
   for (const { id } of families) {
-    assert.equal(levels[id].length, 2)
-    assert.notEqual(levels[id][0].title, levels[id][1].title)
+    const recall = ['add-facts','multiply-facts','divide-facts'].includes(id)
+    assert.equal(levels[id].length===0,recall)
+    assert.equal(new Set(levels[id].map(l=>l.title)).size,levels[id].length)
     for (const level of levels[id]) {
       assert.ok(level.title && level.why)
       const pool = problems(id).filter((p) => level.accepts(p))
