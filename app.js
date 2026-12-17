@@ -509,15 +509,7 @@ function act(action) {
       if (!run || run.mode === 'sprint') break
       clearTimeout(helpTimer)
       run.item.hint = true
-      const animation = recallOnly(run.item.family)
-        ? recallAnimation(run.item)
-        : visual(run.item, Lessons.match(run.item))
-      const written = `<p>${Lessons.explain(run.item)}</p>`
-      document.querySelector('#help').innerHTML = recallOnly(run.item.family)
-        ? animation
-        : animation
-          ? `${animation}<details><summary>Written steps</summary>${written}</details>`
-          : written
+      document.querySelector('#help').innerHTML = practiceSolution(run.item)
       document.querySelector('#answer').focus()
       break
     }
@@ -617,6 +609,14 @@ window.addEventListener('focus', () => {
   else if (currentPage === 'progress') progress()
 })
 let helpTimer
+function practiceSolution(p) {
+  if (recallOnly(p.family)) return recallAnimation(p)
+  const animation = visual(p, Lessons.match(p))
+  const written = `<p>${Lessons.explain(p)}</p>`
+  return animation
+    ? `${animation}<details><summary>Written steps</summary>${written}</details>`
+    : written
+}
 function autoHelpEnabled() {
   return run?.mode === 'practice' || run?.mode === 'mixed'
 }

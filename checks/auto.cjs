@@ -14,6 +14,20 @@ const { resolve } = require('node:path')
     page.setDefaultTimeout(3500)
     await page.clock.install()
     await page.goto(pathToFileURL(resolve('index.html')).href)
+    const coverage = await page.evaluate(() => {
+      let count = 0
+      for (const family of MathKit.families) {
+        for (const p of MathKit.problems(family.id)) {
+          if (!MathKit.trainable(p)) continue
+          const html = practiceSolution(p)
+          if (!html.includes('class="scene"') || /undefined|NaN/.test(html))
+            throw Error('Missing solution for ' + expression(p))
+          count++
+        }
+      }
+      return count
+    })
+    console.log('Practice problems with a solution player:', coverage)
     const click = (action) =>
       page
         .locator('[data-go="' + action + '"]')
