@@ -116,8 +116,22 @@ function nextItem(){
   document.querySelector('.sum label').textContent=`${p.a} ${p.op} ${p.b} =`
   const input=document.querySelector('#answer')
   input.value=''; input.className=''; input.focus()
-  document.querySelector('#help').innerHTML=sprint?'':(cue?`<p>${family(p.family).tip}</p>`:'')+button('hint','Show hint','link')
+  document.querySelector('#help').innerHTML=sprint?'':(cue?`<p>${n===0?firstStep(p):family(p.family).tip}</p>`:'')+button('hint','Show hint','link')
   run.start=performance.now()
+}
+function firstStep({family:id,a,b,answer}) {
+  const tens = n => n - n%10
+  switch(id){
+    case 'multiply-round': return `Start with ${a} × ${Math.round(b/10)*10}. Adjust by one group of ${a}.`
+    case 'multiply-by-ten': return `Start with 10 × ${b}. How many groups of ${b} change?`
+    case 'multiply-place': return `Start with ${a} × ${tens(b)}. Then add ${a} × ${b%10}.`
+    case 'divide-chunks': return `Take out ${tens(answer)*b} first. How many groups of ${b} are left?`
+    case 'add-bridge': return `Move ${10-a%10} from ${b} to ${a} to make ${a+10-a%10}.`
+    case 'subtract-bridge': return `How far from ${b} to ${Math.ceil(b/10)*10}? Then count on to ${a}.`
+    case 'subtract-facts': return `${b} + ? = ${a}`
+    case 'divide-facts': return `${b} × ? = ${a}`
+    default: return family(id).tip
+  }
 }
 function answer(e){
   const input=e.target, i=run.item
@@ -147,6 +161,17 @@ function finish(){
   save()
   report(result)
 }
+function comparison(r){
+  if(r.mode!=='review'||r.interrupted)return ''
+  const prev=state.history.slice(0,state.history.indexOf(r)).reverse().find(p=>p.focus===r.focus&&!p.interrupted)
+  if(!prev)return ''
+  const gap=day(r.time)-day(prev.time)
+  const stats=session=>{
+    const items=session.items.filter(i=>i.family===r.focus&&!i.cue)
+    return `${items.filter(clean).length}/${items.length} clean · ${fmt(median(items.map(i=>i.ms)))} median`
+  }
+  return `<div class="insight"><b>Previous set · ${gap} day${gap===1?'':'s'} ago</b><br>${stats(prev)}</div>`
+}
 function report(r){
   const sprint=r.mode==='sprint', pick=sprint&&suggest(state.history)
   const done=r.items.filter(i=>!i.timeout)
@@ -158,6 +183,7 @@ function report(r){
     ${r.interrupted?'<p>Interrupted session. Excluded from trends and scheduling.</p>':''}
     <p>${checks.filter(clean).length} of ${checks.length} ${r.focus?'unguided focus problems':'completed problems'} without help or corrections${checks.length?' · '+fmt(median(checks.map(i=>i.ms)))+' median':''}</p>
     ${pick?`<div class="insight">Try <b>${pick.f.name}</b>. Across recent sprints, these took a median of ${fmt(pick.pace)} over ${pick.count} problems.</div>`:''}
+    ${comparison(r)}
     ${pending?`<div class="insight">Next review · ${dueLabel(pending.due)}</div>`:''}
     <div class="actions">${focus?button('lesson:'+focus.id,'Practice '+focus.name+' '+arrow,'primary'):button('mixed','Mixed practice '+arrow,'primary')}${button('sprint',sprint?'Sprint again':'Start sprint','outline')}</div></section>
     <h2>Problem breakdown</h2><p>Select a problem to see the method.</p>
@@ -218,6 +244,10 @@ document.addEventListener('keydown',e=>{
 })
 document.addEventListener('visibilitychange',()=>{if(run&&document.hidden)run.interrupted=true})
 window.addEventListener('blur',()=>{if(run)run.interrupted=true})
-window.addEventListener('focus',()=>{if(run)document.querySelector('#answer').focus()})
+window.addEventListener('focus',()=>{
+  if(run)document.querySelector('#answer').focus()
+  else if(currentPage==='home')home()
+  else if(currentPage==='progress')progress()
+})
 soundIcon()
 home()
