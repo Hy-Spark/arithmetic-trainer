@@ -5,8 +5,9 @@ Open **index.html** in Edge or Chrome. Everything runs locally, including the fo
 ## First week
 
 1. Start with a two-minute sprint. Type the number and the next question appears. Backspace corrects a digit. Enter selects an unfinished answer. Esc abandons the set.
-2. Take the suggested lesson or open a completed sprint problem in **Problem breakdown**. Choose **Practice this fact** to meet the exact fact again after two guided problems, or **Practice with new numbers** to try the same method on other examples. Use **?** for a worked solution. The final seven include other skills. Mixed set is independent practice without a scheduled review.
-3. On later days, do the due review before refreshing the method. Use the same keyboard and similar conditions for sprints. Compare the last five scores and delayed checks over several days. A single fast set says little about retention.
+2. Open **Methods** for 26 interactive lessons across 13 skills. Each level shows a worked example, guides you through a different problem and checks three new examples. Type each response and press Enter to check. Press Enter again to continue. You can reveal a guided step or skip to the check. Only first submissions on the three independent problems count toward your latest lesson result. Lessons do not change sprint scores or review dates. See [the methods overview](METHODS.md) for selection advice and sources.
+3. Pick **Start practice** for 12 problems in a single skill. From a sprint's **Problem breakdown**, choose **Practice this fact** to meet the exact fact again after two guided problems, or **Practice with new numbers** for more practice on the same skill. Use **?** for a worked solution in practice. Only Mixed set and Sprint mix operations.
+4. On later days, do the due review before refreshing the method. Use the same keyboard and similar conditions for sprints. Compare the last five scores and delayed checks over several days. A single fast set says little about retention.
 
 ## How to read the numbers
 
@@ -19,4 +20,4 @@ Open **index.html** in Edge or Chrome. Everything runs locally, including the fo
 
 ## Development
 
-No build step. Run `node --test` for arithmetic and scheduling tests. For the optional end-to-end test, make `playwright-core` available to Node and run `node checks/edge.cjs` with Microsoft Edge installed. It uses a temporary browser profile and a simulated clock.
+No build step. Run `node --test` for arithmetic, curriculum and scheduling tests. For browser tests, make `playwright-core` available to Node and run `node checks/edge.cjs` and `node checks/lessons.cjs` with Microsoft Edge installed. Both use temporary browser profiles.
