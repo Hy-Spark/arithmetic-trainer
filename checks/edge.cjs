@@ -114,10 +114,16 @@ const { chromium } = require('playwright-core'),
     assert.match(await page.locator('.targets').innerText(), /Clean/)
     await page.clock.fastForward(86400000)
     await page.reload()
+    // Both practice sets are due. Progress lists all reviews, home shows one.
+    await click('progress')
     await click('review:multiply-facts')
     assert.match(await page.locator('label').innerText(), /^(7 × 8|8 × 7) =$/)
     for (let n = 0; n < 12; n++) await solve()
     assert.match(await page.locator('.targets').innerText(), /Previously Clean/)
+    await page.keyboard.press('Enter')
+    assert.equal(await page.locator('.bar b').innerText(), 'Review')
+    assert.match(await page.locator('label').innerText(), /× [1-9][19] =$/)
+    await page.keyboard.press('Escape')
 
     await seed([sprint, { ...sprint, time: sprint.time + 600000 }])
     assert.match(await page.locator('.notice').innerText(), /7 × 8/)

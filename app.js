@@ -92,7 +92,6 @@ function due() {
 const expression = (p) => `${p.a} ${p.op} ${p.b}`
 function recommendation() {
   const pick = suggest(state.history)
-  if (!stalls) return pick
   const recurring = families
     .filter((f) => f.fact)
     .map((f) => ({ f, facts: stalls(state.history, f.id) }))
@@ -342,6 +341,15 @@ function report(r) {
   )
   const pending = r.focus && state.reviews[r.focus]
   const focus = pick?.f || family(r.focus)
+  const next =
+    r.mode === 'review' && due().find((id) => state.reviews[id].due <= day())
+  const practice = focus
+    ? button(
+        'lesson:' + focus.id,
+        'Practice ' + focus.name + ' ' + arrow,
+        next ? 'outline' : 'primary',
+      )
+    : button('mixed', 'Mixed practice ' + arrow, 'primary')
   page(`${homeLink()}<section class="sheet"><div class="eyebrow">${title(r)} · ${date(r.time)}</div>
     <h1>${sprint ? r.score + ' solved' : r.mode === 'review' ? 'Review complete' : 'Practice complete'}</h1>
     ${r.interrupted ? '<p>Interrupted session. Excluded from trends and scheduling.</p>' : ''}
@@ -349,8 +357,12 @@ function report(r) {
     ${pick ? `<div class="insight"><b>Suggested now · ${pick.f.name}</b><br>${reason(pick)}</div>` : ''}
     ${targetedResults(r)}
     ${comparison(r)}
-    ${pending ? `<div class="insight">Next review · ${dueLabel(pending.due)}</div>` : ''}
-    <div class="actions">${focus ? button('lesson:' + focus.id, 'Practice ' + focus.name + ' ' + arrow, 'primary') : button('mixed', 'Mixed practice ' + arrow, 'primary')}${button('sprint', sprint ? 'Sprint again' : 'Start sprint', 'outline')}</div></section>
+    ${pending ? `<div class="insight">Review this skill · ${dueLabel(pending.due)}</div>` : ''}
+    <div class="actions">
+      ${next ? button('review:' + next, 'Review ' + family(next).name + ' ' + arrow, 'primary') : ''}
+      ${practice}
+      ${button('sprint', sprint ? 'Sprint again' : 'Start sprint', 'outline')}
+    </div></section>
     ${breakdown(r)}`)
 }
 function dueLabel(d) {
