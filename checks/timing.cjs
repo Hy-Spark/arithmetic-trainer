@@ -1,7 +1,7 @@
-// Step bounds for all 21 lessons, measured on the real CSS animations in Edge. Every problem of a
+// Step bounds for all 19 lessons, measured on the real CSS animations in Edge. Every problem of a
 // lesson is checked up to 400, then an even spread of 400; the node tests cover every mark.
 // For each bound: the right count, increasing, ending at the full duration; no animation from the
-// columns, multiplication and division diagrams runs across a step end; jumps and shifts may only
+// columns, multiplication and division diagrams runs across a step end; jumps may only
 // let the current step's last fade finish into the next step. A sample per lesson also inspects
 // the paused frames: every step reveals something new, the answer stays hidden until the last
 // step and shows by its end. Reduced motion with .play-once gives the same bounds.
@@ -59,7 +59,7 @@ async function open(browser, reducedMotion) {
             fail('no diagram for', name)
             continue
           }
-          row.kind = scene.querySelector('.qc,.qd,.mx,.jump-scene,.shift-scene').classList[0]
+          row.kind = scene.querySelector('.qc,.qd,.mx,.jump-scene').classList[0]
           const steps = level.steps(p)
           const animations = scene.getAnimations({ subtree: true })
           const spans = animations.map((a) => {
@@ -73,7 +73,7 @@ async function open(browser, reducedMotion) {
           if (!bounds.every((b, i) => Number.isFinite(b) && b > (bounds[i - 1] ?? 0))) fail(name, 'bounds not increasing', bounds)
           if (bounds.at(-1) !== total) fail(name, 'ends at', bounds.at(-1), 'not', total)
           const marked = !!scene.querySelector('[data-step-ends]')
-          if (!marked && !scene.querySelector('.jump-scene,.shift-scene')) fail(name, 'has no step marks')
+          if (!marked && !scene.querySelector('.jump-scene')) fail(name, 'has no step marks')
           for (const b of bounds.slice(0, -1))
             for (const s of spans) {
               if (!(s.start < b - 1 && s.end > b + 1)) continue
@@ -88,7 +88,7 @@ async function open(browser, reducedMotion) {
     })
     console.table(report.rows)
     assert.deepEqual(report.failures, [])
-    assert.equal(report.rows.length, 21)
+    assert.equal(report.rows.length, 19)
     assert.ok(report.rows.every((r) => r.problems > 0))
 
     // Paused frames at each bound for each lesson's example and a spread of other problems.
@@ -99,7 +99,7 @@ async function open(browser, reducedMotion) {
       const visibleTexts = (scene) => {
         const out = []
         // Text, plus the highlights that mark a finished answer.
-        for (const el of scene.querySelectorAll('svg text, .qc-result, .qd-pill, .mx-answer rect, .motion-total, .shift-pair b, .shift-increase span')) {
+        for (const el of scene.querySelectorAll('svg text, .qc-result, .qd-pill, .mx-answer rect, .motion-total')) {
           if (el.closest('figcaption')) continue
           let opacity = 1
           let shown = true

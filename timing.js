@@ -10,9 +10,7 @@
 // - Columns, multiplication and division figures carry data-step-ends, written by their
 //   generators from the same timeline as the CSS delays and laid out so that no animation runs
 //   across a step end.
-// - Jumps and shifts (motion.js) have no marks. Each jump arc, the shift arrows, the shifted pair
-//   and the total are one step each, read from the DOM. Where a step's last fade overlaps the
-//   next step's first animation, the bound goes where the next one starts.
+// - Count-up diagrams use one step per arc, then one to total the jumps.
 // - Anything else is split into equal parts, so the result always has the right length.
 ;(() => {
   const endOf = (a) => a.effect.getComputedTiming().endTime
@@ -41,14 +39,6 @@
     return fromGroups([...arcs.map((g) => [g]), [total]], animations)
   }
 
-  function shift(scene, n, animations) {
-    const box = scene.querySelector('.shift-scene')
-    if (!box || n !== 3) return null
-    const groups = ['.shift-increase', '.shift-new', '.motion-total'].map((s) => [...box.querySelectorAll(s)])
-    if (groups.some((g) => !g.length)) return null
-    return fromGroups(groups, animations)
-  }
-
   function marked(scene, n) {
     const figure = scene.querySelector('[data-step-ends]')
     if (!figure) return null
@@ -66,7 +56,6 @@
     const raw =
       marked(scene, n) ??
       jumps(scene, n, animations) ??
-      shift(scene, n, animations) ??
       Array.from({ length: n }, (_, i) => (total * (i + 1)) / n)
     // Keep the bounds in order inside the timeline, ending at the full duration.
     const out = []

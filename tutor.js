@@ -82,9 +82,13 @@ function lessonFrame(body) {
 }
 function renderLesson() {
   const { level, sample, stage, guided, checks, part } = study
+  const reminder = (p) =>
+    study.id === 'subtract-bridge' && level.visual === 'jumps'
+      ? Teaching.intro(p, level).rule
+      : level.why
   if (stage === 0) {
     const scene = visual(sample, level, { mode: 'example' })
-    lessonFrame(`<h1>${level.title}</h1><div class="worked-example"><div class="teaching-copy"><h3 class="step-question">${level.steps(sample)[0].prompt}</h3><p class="method-purpose">${level.why}</p>
+    lessonFrame(`<h1>${level.title}</h1><div class="worked-example"><div class="teaching-copy"><h3 class="step-question">${level.steps(sample)[0].prompt}</h3><p class="method-purpose">${reminder(sample)}</p>
       <div class="actions">${levelResult(study.id, study.index) ? button('apply', 'Retry check', 'link') : ''}</div></div>
       <div class="blackboard"><div class="row"><h2>${expression(sample)}</h2>${button('another', 'New example', 'link')}</div>
       ${scene}</div></div>`)
@@ -97,7 +101,7 @@ function renderLesson() {
   const prefix = guiding ? workedSteps(steps.slice(0, part)) : ''
   const label = guiding ? step.prompt : 'Your turn · Solve without a hint.'
   lessonFrame(`<div class="row exercise"><h1>${expression(p)}</h1><small>${guiding ? 'Step' : 'Question'} ${part + 1} of ${guiding ? steps.length : 3}</small></div>
-    ${guiding ? `<p class="method-reminder">${level.why}</p>` : ''}
+    ${guiding ? `<p class="method-reminder">${reminder(p)}</p>` : ''}
     ${prefix}
     <form class="step-form"><label for="step-answer">${label}</label>
     <div class="entry"><input id="step-answer" type="text" maxlength="6" pattern="[0-9]+" inputmode="numeric" required autocomplete="off" aria-describedby="step-feedback">

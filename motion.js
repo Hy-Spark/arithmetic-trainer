@@ -9,7 +9,9 @@ function jumpScene(p, steps) {
       return `<g transform="translate(${x} 0)" style="--start:${i * 1.25 + 0.25}s">
       <path class="arc" pathLength="1" d="M 0 81 Q ${width / 2} 6 ${width} 81" />
       <text class="delta" x="${width / 2}" y="31">+${distance}</text>
-      <g class="landing"><circle cx="${width}" cy="81" r="4"/><text x="${width}" y="108">${position}</text></g>
+      <g class="landing"><circle cx="${width}" cy="81" r="4"/>
+        ${i === 0 ? `<rect x="${width - 24}" y="87" width="48" height="30" rx="9" fill="#e1fd82"/>` : ''}
+        <text x="${width}" y="108">${position}</text></g>
     </g>`
     })
     .join('')
@@ -18,19 +20,10 @@ function jumpScene(p, steps) {
   <circle cx="24" cy="81" r="4"/><text x="24" y="108">${p.b}</text>${arcs}</svg>
   <div class="motion-total" style="--start:${jumps.length * 1.25 + 0.15}s">${jumps.join(' + ')} = ${p.answer}</div>`
 }
-function shiftScene(p) {
-  const by = 10 - (p.b % 10)
-  return `<div class="shift-scene">
-    <div class="shift-pair"><b>${p.a}</b>−<b>${p.b}</b></div>
-    <div class="shift-pair shift-increase"><span>↓ +${by}</span><span></span><span>↓ +${by}</span></div>
-    <div class="shift-pair shift-new"><b>${p.a + by}</b>−<b>${p.b + by}</b></div>
-    <div class="motion-total" style="--start:2.2s">Same difference · ${p.answer}</div></div>`
-}
 function visual(p, method, options) {
   if (!MathKit.trainable(p) || recallOnly(p.family)) return ''
   let scene = ''
   if (method?.visual === 'jumps') scene = jumpScene(p, method.steps(p))
-  else if (method?.visual === 'shift') scene = shiftScene(p)
   else if (p.op === '+' || p.op === '−') scene = globalThis.Columns?.render(p)
   else if (p.op === '×') scene = globalThis.ProductMotion?.render(p)
   else if (p.op === '÷') scene = globalThis.DivisionMotion?.render(p)

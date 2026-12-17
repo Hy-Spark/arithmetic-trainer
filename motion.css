@@ -43,8 +43,7 @@
 }
 .jump-scene .delta,
 .motion-total,
-.jump-scene .landing,
-.shift-pair.shift-new {
+.jump-scene .landing {
   animation: appear-step 0.48s ease-out var(--start) both;
 }
 .jump-scene .landing {
@@ -55,24 +54,6 @@
   color: var(--purple);
   font-size: clamp(18px, 3vw, 24px);
   font-weight: 700;
-}
-.shift-pair {
-  display: grid;
-  grid-template-columns: 1fr 24px 1fr;
-  align-items: center;
-  max-width: 280px;
-  margin: 0 auto;
-  font-size: 26px;
-}
-.shift-increase span {
-  font-size: 18px;
-  color: var(--purple);
-  font-weight: 700;
-  animation: shift-by 0.75s ease-in-out 0.5s both;
-}
-.shift-new {
-  --start: 1.4s;
-  margin-bottom: 8px;
 }
 @keyframes draw-jump {
   from {
@@ -91,16 +72,6 @@
   from {
     opacity: 0;
     transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes shift-by {
-  from {
-    opacity: 0;
-    transform: translateY(-16px);
   }
   to {
     opacity: 1;

@@ -85,6 +85,47 @@ function answer(expression) {
     await expectStep('practice:add-facts')
     await pathNav.click()
     await expectPhoneFit()
+    const methodRows = page.locator('.path-method')
+    assert.equal(await methodRows.count(), 19)
+    assert.equal(await methodRows.locator('[data-go^="learn:"]').count(), 19)
+    assert.equal(
+      await methodRows.locator('[data-go^="methodset:"]').count(),
+      19,
+    )
+    const direct = skill('subtract-bridge')
+      .locator('.path-method')
+      .filter({ hasText: '144 − 67' })
+    await direct.locator('[data-go="learn:subtract-bridge:1"]').click()
+    assert.deepEqual(
+      await page.locator('.jump-scene .delta').allTextContents(),
+      ['+33', '+44'],
+    )
+    assert.deepEqual(
+      await page.locator('.jump-scene .landing text').allTextContents(),
+      ['100', '144'],
+    )
+    await click('next-step')
+    await click('next-step')
+    assert.equal(
+      await page.locator('.motion-total').textContent(),
+      '33 + 44 = 77',
+    )
+    await click('back')
+    await direct.locator('[data-go="methodset:subtract-bridge:1"]').click()
+    assert.ok(
+      await page.evaluate(
+        () =>
+          run.queue.length === 12 &&
+          run.queue.every(
+            (p) =>
+              p.a >= 100 &&
+              p.b < 100 &&
+              Lessons.match(p) === Lessons.levels['subtract-bridge'][1],
+          ),
+      ),
+    )
+    await click('exit')
+    await direct.waitFor()
     assert.equal(
       await skill('add-place').locator('.skill-open').getAttribute('data-go'),
       'practice:add-place',
@@ -106,7 +147,7 @@ function answer(expression) {
     const actions = await methods.evaluateAll((items) =>
       items.map((b) => b.dataset.go),
     )
-    assert.equal(actions.length, 21)
+    assert.equal(actions.length, 19)
     for (const [i, action] of actions.entries()) {
       await click(action)
       await completeLesson()
@@ -134,9 +175,9 @@ function answer(expression) {
       1,
     )
     await click('methods')
-    assert.equal(await methods.filter({ hasText: 'Passed' }).count(), 21)
+    assert.equal(await methods.filter({ hasText: 'Passed' }).count(), 19)
     assert.deepEqual(pageErrors, [])
-    console.log('All 21 methods teach first and retain passed checks at 360px.')
+    console.log('All 19 methods teach first and retain passed checks at 360px.')
   } finally {
     await browser.close()
   }

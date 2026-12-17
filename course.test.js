@@ -30,10 +30,20 @@ test('all 13 skills appear once, with each method followed by focused practice',
     assert.equal(build(s).next.action, 'practice:' + id)
     s.reviews[id] = { level: 0 }
   }
-  assert.equal(checks, 21)
+  assert.equal(checks, 19)
   assert.equal(build(s).next, undefined)
   assert.equal(build(s).count, 13)
   assert.equal(build(s).retained, 0)
+})
+test('old subtraction results only carry over to the unchanged borrowing lesson', () => {
+  const s = empty()
+  const skill = () => build(s).skills.find((f) => f.id === 'subtract-bridge')
+  for (const n of [0, 1, 2]) s.lessons['subtract-bridge:' + n] = { score: 3 }
+  assert.equal(skill().passed, 0)
+  s.lessons['subtract-bridge:3'] = { score: 3 }
+  assert.equal(skill().action, 'learn:subtract-bridge:1')
+  Course.record(s, 'subtract-bridge', 1, 3, [])
+  assert.equal(skill().action, 'practice:subtract-bridge')
 })
 test('earlier scores survive replays and out-of-order completions count', () => {
   const s = empty()

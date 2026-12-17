@@ -15,6 +15,10 @@
   // Only count checks from the current version of a method.
   function levelKey(id, n) {
     if (id === 'subtract-facts') return 'subtract-facts:1'
+    // Borrowing used to be the fourth lesson. The old count-up checks
+    // included extra jumps, so they don't certify the new direct method.
+    if (id === 'subtract-bridge')
+      return n === 0 ? 'subtract-bridge:3' : 'direct-100:subtract-bridge'
     if (
       (id === 'multiply-place' && n === 1) ||
       id.startsWith('add-') ||

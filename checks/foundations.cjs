@@ -200,7 +200,8 @@ function answer(expression) {
     const primary = page.locator('main .primary').first()
     const sets = []
     let lessons = 0
-    for (let step = 0; step < 34; step++) {
+    const lessonCount = 19
+    for (let step = 0; step < skillOrder.length + lessonCount; step++) {
       const action = await primary.getAttribute('data-go')
       await primary.click()
       if (action.startsWith('learn:')) {
@@ -213,7 +214,7 @@ function answer(expression) {
       }
     }
     assert.deepEqual(sets, skillOrder)
-    assert.equal(lessons, 21)
+    assert.equal(lessons, lessonCount)
     assert.equal(await primary.getAttribute('data-go'), 'sprint')
     await primary.click()
     assert.equal(await page.locator('.bar b').innerText(), 'Two-minute sprint')

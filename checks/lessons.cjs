@@ -41,7 +41,7 @@ const path = require('node:path')
     const levels = await page
       .locator('.method-choice')
       .evaluateAll((btns) => btns.map((b) => b.dataset.go))
-    assert.equal(levels.length, 21)
+    assert.equal(levels.length, 19)
     assert.ok(
       !levels.some((action) => /:(add|multiply|divide)-facts:/.test(action)),
     )
@@ -182,7 +182,11 @@ const path = require('node:path')
         await click('apply')
         assert.match(await page.locator('label').innerText(), /without a hint/)
         await page.keyboard.press('Escape')
-        assert.equal(await page.locator('.method-choice').count(), 2)
+        await page.locator('.method-choice').first().waitFor()
+        assert.equal(
+          await page.locator('.method-choice').count(),
+          levels.length,
+        )
       }
       await click('methods')
       assert.match(
@@ -269,7 +273,7 @@ const path = require('node:path')
       0,
     )
     console.log(
-      '21 lesson paths passed in Edge, including animation, retry, scores and reset.',
+      '19 lesson paths passed in Edge, including animation, retry, scores and reset.',
     )
   } finally {
     await browser.close()
