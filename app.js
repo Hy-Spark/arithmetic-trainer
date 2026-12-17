@@ -289,8 +289,8 @@ function breakdown(r) {
             'link',
           )
         : ''
-    return `<details><summary><span>${expression(i)} = ${i.answer}</span><small>${status} · ${fmt(i.ms)}</small></summary>
-      <div class="method"><b>${method?.title || family(i.family).name}</b><p>${Lessons.explain(i)}</p>${visual(i, method)}${action || teach ? `<div class="method-actions">${teach}${action}</div>` : ''}</div></details>`
+    return `<details data-session="${session}" data-problem="${index}"><summary><span>${expression(i)} = ${i.answer}</span><small>${status} · ${fmt(i.ms)}</small></summary>
+      <div class="method"><b>${method?.title || family(i.family).name}</b><p>${Lessons.explain(i)}</p><div class="solution-visual"></div>${action || teach ? `<div class="method-actions">${teach}${action}</div>` : ''}</div></details>`
   })
   return `<h2>Problem breakdown</h2><p>${r.mode === 'sprint' && r.score ? 'Open a problem to see the method or start a 12-problem set.' : 'Open a problem to see the method.'}</p>
     <div class="list">${rows.join('')}</div>`
@@ -508,6 +508,18 @@ function act(action) {
       }
   }
 }
+// Render only the open solution so long sprints don't start dozens of animations.
+main.addEventListener(
+  'toggle',
+  (event) => {
+    const row = event.target
+    if (!row.matches('details[data-problem]')) return
+    const p = state.history[row.dataset.session]?.items[row.dataset.problem]
+    row.querySelector('.solution-visual').innerHTML =
+      row.open && p ? visual(p, Lessons.match(p)) : ''
+  },
+  true,
+)
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]')
   if (b?.dataset.go === 'replay') {

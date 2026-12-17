@@ -160,7 +160,7 @@ const { chromium } = require('playwright-core'),
     await click('report:0')
     assert.equal(await rows.last().locator('button').count(), 0)
     await rows.first().locator('summary').click()
-    assert.equal(await rows.first().locator('.motion').count(), 1)
+    await rows.first().locator('.motion').waitFor()
     await click('learn:add-bridge:1:0:0')
     assert.equal(await page.locator('.blackboard h2').innerText(), '68 + 39')
     await click('lesson:add-bridge')
