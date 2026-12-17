@@ -1,5 +1,5 @@
 const { families, random, hint, key } = MathKit
-const { day, median, suggest, schedule, setFor } = Planner
+const { day, median, suggest, schedule, setFor, stalls } = Planner
 const ops = ['+', '−', '×', '÷']
 const names = ['Addition', 'Subtraction', 'Multiplication', 'Division']
 const examples = ['47 + 38', '83 − 49', '7 × 48', '336 ÷ 7']
@@ -89,10 +89,26 @@ function due() {
     (a, b) => state.reviews[a].due - state.reviews[b].due,
   )
 }
+const expression = (p) => `${p.a} ${p.op} ${p.b}`
+function recommendation() {
+  const pick = suggest(state.history)
+  if (!stalls) return pick
+  const recurring = families
+    .filter((f) => f.fact)
+    .map((f) => ({ f, facts: stalls(state.history, f.id) }))
+    .filter(({ facts }) => facts.length)
+    .sort((a, b) => b.facts.length - a.facts.length)
+  return recurring.find((r) => r.f.id === pick?.f.id) || recurring[0] || pick
+}
+function reason(pick) {
+  if (pick.facts)
+    return `Repeated slowdowns or corrections · ${pick.facts.map(expression).join(', ')}`
+  return `${fmt(pick.pace)} median across ${pick.count} sprint problems`
+}
 function home() {
   const s = scores(),
     next = due()[0],
-    pick = suggest(state.history)
+    pick = recommendation()
   const ready = next && state.reviews[next].due <= day()
   page(
     `
@@ -106,7 +122,7 @@ function home() {
     </section>
     <div class="row heading"><div><h2>Focused practice</h2><p>Pick an operation for a short, untimed set.</p></div>${button('mixed', icon('M3 6h3q3 0 6 6t6 6h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3', 18) + ' Mixed set', 'outline')}</div>
     <div class="cards">${names.map((n, i) => button('op:' + i, `<div class="row"><span class="glyph g${i}">${ops[i]}</span>${arrow}</div><h3>${n}</h3><span class="example">${examples[i]}</span>`, 'card')).join('')}</div>
-    ${pick && !ready ? button('lesson:' + pick.f.id, `<span>Suggested · ${pick.f.name}</span>${fmt(pick.pace)} median across ${pick.count} sprint problems ${arrow}`, 'notice bottom') : ''}
+    ${pick && !ready ? button('lesson:' + pick.f.id, `<span>Suggested · ${pick.f.name}</span>${reason(pick)} ${arrow}`, 'notice bottom') : ''}
     <footer>${icon('M3 5h18v12H3zM8 21h8m-4-4v4', 17)} Progress saved in this browser</footer>`,
     'home',
   )
@@ -121,7 +137,7 @@ function lesson(id) {
   page(`${homeLink()}<section class="sheet"><div class="eyebrow">Practice · 12 problems</div><h1>${f.name}</h1><p>${f.tip}</p><div class="worked">${f.example}</div>
   ${button('practice:' + id, 'Start practice ' + arrow, 'primary')}<p class="muted">Two guided problems, then try it on your own.</p></section>`)
 }
-function start(mode, focus) {
+function start(mode, focus, pinned) {
   const sprint = mode === 'sprint'
   run = {
     mode,
@@ -131,7 +147,7 @@ function start(mode, focus) {
     score: 0,
     interrupted: false,
   }
-  if (!sprint) run.queue = setFor(focus, mode === 'review', state)
+  if (!sprint) run.queue = setFor(focus, mode === 'review', state, pinned)
   page(
     `<div class="row bar">${button('exit', icon('M6 6l12 12M18 6 6 18') + ' End', 'link')}<b>${sprint ? 'Two-minute sprint' : mode === 'review' ? 'Review' : title(run)}</b><span id="count"></span></div>
   <div class="track"><div></div></div>
@@ -260,9 +276,66 @@ function comparison(r) {
   }
   return `<div class="insight"><b>Previous set · ${gap} day${gap === 1 ? '' : 's'} ago</b><br>${stats(prev)}</div>`
 }
+function breakdown(r) {
+  const session = state.history.indexOf(r)
+  const rows = r.items.map((i, index) => {
+    const status = i.timeout
+      ? 'Time up'
+      : i.hint
+        ? 'Hint'
+        : i.error || i.edits
+          ? 'Corrected'
+          : i.cue
+            ? 'Guided'
+            : 'Clean'
+    const action =
+      r.mode === 'sprint' && !i.timeout
+        ? button(
+            `drill:${session}:${index}`,
+            (family(i.family).fact
+              ? 'Practice this fact'
+              : 'Practice with new numbers') + arrow,
+            'link',
+          )
+        : ''
+    return `<details><summary><span>${expression(i)} = ${i.answer}</span><small>${status} · ${fmt(i.ms)}</small></summary>
+      <div class="method"><b>${family(i.family).name}</b><p>${hint(i)}</p>${action}</div></details>`
+  })
+  return `<h2>Problem breakdown</h2><p>${r.mode === 'sprint' && r.score ? 'Open a problem to see the method or start a 12-problem set.' : 'Open a problem to see the method.'}</p>
+    <div class="list">${rows.join('')}</div>`
+}
+function targetedResults(r) {
+  if (!family(r.focus)?.fact) return ''
+  const previous = new Map()
+  if (r.mode === 'review' && !r.interrupted) {
+    for (const session of state.history.slice(0, state.history.indexOf(r))) {
+      if (
+        session.focus !== r.focus ||
+        session.interrupted ||
+        day(session.time) >= day(r.time)
+      )
+        continue
+      for (const i of session.items) {
+        if (i.family === r.focus && !i.cue) previous.set(key(i), i)
+      }
+    }
+  }
+  const targets = r.items.filter(
+    (i) => i.targeted || previous.get(key(i))?.targeted,
+  )
+  if (!targets.length) return ''
+  const result = (i) =>
+    `${clean(i) ? 'Clean' : i.hint ? 'Hint used' : 'Corrected'} · ${fmt(i.ms)}`
+  return `<div class="targets"><b>Facts revisited</b>${targets
+    .map((i) => {
+      const prior = previous.get(key(i))
+      return `<div class="row"><span>${expression(i)} = ${i.answer}</span><small>${result(i)}${prior ? '<br>Previously ' + result(prior) : ''}</small></div>`
+    })
+    .join('')}</div>`
+}
 function report(r) {
   const sprint = r.mode === 'sprint',
-    pick = sprint && suggest(state.history)
+    pick = sprint && recommendation()
   const done = r.items.filter((i) => !i.timeout)
   const checks = done.filter(
     (i) => !i.cue && (!r.focus || i.family === r.focus),
@@ -273,12 +346,12 @@ function report(r) {
     <h1>${sprint ? r.score + ' solved' : r.mode === 'review' ? 'Review complete' : 'Practice complete'}</h1>
     ${r.interrupted ? '<p>Interrupted session. Excluded from trends and scheduling.</p>' : ''}
     <p>${checks.filter(clean).length} of ${checks.length} ${r.focus ? 'unguided focus problems' : 'completed problems'} without help or corrections${checks.length ? ' · ' + fmt(median(checks.map((i) => i.ms))) + ' median' : ''}</p>
-    ${pick ? `<div class="insight">Try <b>${pick.f.name}</b>. Across recent sprints, these took a median of ${fmt(pick.pace)} over ${pick.count} problems.</div>` : ''}
+    ${pick ? `<div class="insight"><b>Suggested now · ${pick.f.name}</b><br>${reason(pick)}</div>` : ''}
+    ${targetedResults(r)}
     ${comparison(r)}
     ${pending ? `<div class="insight">Next review · ${dueLabel(pending.due)}</div>` : ''}
     <div class="actions">${focus ? button('lesson:' + focus.id, 'Practice ' + focus.name + ' ' + arrow, 'primary') : button('mixed', 'Mixed practice ' + arrow, 'primary')}${button('sprint', sprint ? 'Sprint again' : 'Start sprint', 'outline')}</div></section>
-    <h2>Problem breakdown</h2><p>Select a problem to see the method.</p>
-    <div class="list">${r.items.map((i) => `<details><summary>${i.a} ${i.op} ${i.b} = ${i.answer}<small>${i.timeout ? 'Time up' : i.hint ? 'Hint' : i.error || i.edits ? 'Corrected' : i.cue ? 'Guided' : 'Clean'} · ${fmt(i.ms)}</small></summary><p>${hint(i)}</p></details>`).join('')}</div>`)
+    ${breakdown(r)}`)
 }
 function dueLabel(d) {
   const n = d - day()
@@ -328,7 +401,7 @@ function progress() {
   )
 }
 function act(action) {
-  const [go, arg] = action.split(':')
+  const [go, arg, index] = action.split(':')
   switch (go) {
     case 'sound':
       state.sound = !state.sound
@@ -348,6 +421,11 @@ function act(action) {
     case 'lesson':
       lesson(arg)
       break
+    case 'drill': {
+      const item = state.history[arg].items[index]
+      start('practice', item.family, item)
+      break
+    }
     case 'sprint':
     case 'mixed':
     case 'practice':

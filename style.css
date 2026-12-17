@@ -347,8 +347,7 @@ footer {
   margin: 24px;
 }
 .choice,
-summary,
-details p {
+summary {
   padding: 19px 24px;
 }
 .choice {
@@ -377,11 +376,42 @@ summary {
   cursor: pointer;
   font-weight: 650;
 }
+summary:hover,
+details[open] summary {
+  background: #f7f6ff;
+}
 summary small {
   float: right;
 }
-details p {
-  padding-top: 0;
+.method {
+  padding: 16px 24px;
+}
+.method p {
+  margin-top: 4px;
+}
+.method .link {
+  margin-top: 6px;
+}
+.targets {
+  margin-top: 24px;
+}
+.targets .row {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.targets small {
+  text-align: right;
+}
+@media (max-width: 430px) {
+  summary small {
+    display: block;
+    float: none;
+    margin-left: 20px;
+  }
+  .method {
+    padding: 16px;
+  }
 }
 .playing header {
   display: none;

@@ -53,6 +53,78 @@ const { chromium } = require('playwright-core'),
     await click('mixed')
     await page.keyboard.press('Escape')
     assert.equal(await page.locator('.card').count(), 4)
+
+    // A known sprint in this disposable profile lets us exercise both kinds
+    // of follow-up without changing the actual sprint generator.
+    const fact = {
+      a: 7,
+      b: 8,
+      op: '×',
+      answer: 56,
+      family: 'multiply-facts',
+      ms: 4100,
+      error: true,
+    }
+    const product = {
+      a: 7,
+      b: 49,
+      op: '×',
+      answer: 343,
+      family: 'multiply-round',
+      ms: 3500,
+    }
+    const sprint = {
+      mode: 'sprint',
+      time: Date.parse('2026-04-01T10:00:00'),
+      score: 2,
+      items: [fact, product, { ...product, timeout: true }],
+    }
+    const seed = async (history) => {
+      await page.evaluate(
+        (history) =>
+          localStorage.setItem(
+            'quickstudy.1',
+            JSON.stringify({ history, reviews: {}, sound: false }),
+          ),
+        history,
+      )
+      await page.reload()
+    }
+    await seed([sprint])
+    await click('progress')
+    await click('report:0')
+    const rows = page.locator('details')
+    assert.equal(await rows.last().locator('button').count(), 0)
+    await rows.nth(1).locator('summary').click()
+    await click('drill:0:1')
+    for (let n = 0; n < 12; n++) {
+      assert.notEqual(await page.locator('label').innerText(), '7 × 49 =')
+      await solve()
+    }
+    assert.equal(await page.locator('.targets').count(), 0)
+    await click('progress')
+    await click('report:0')
+    await rows.first().locator('summary').click()
+    await click('drill:0:0')
+    for (let n = 0; n < 12; n++) {
+      const q = await page.locator('label').innerText()
+      assert.equal(/^(7 × 8|8 × 7) =$/.test(q), n === 2)
+      await solve()
+    }
+    assert.match(await page.locator('.targets').innerText(), /Clean/)
+    await page.clock.fastForward(86400000)
+    await page.reload()
+    await click('review:multiply-facts')
+    assert.match(await page.locator('label').innerText(), /^(7 × 8|8 × 7) =$/)
+    for (let n = 0; n < 12; n++) await solve()
+    assert.match(await page.locator('.targets').innerText(), /Previously Clean/)
+
+    await seed([sprint, { ...sprint, time: sprint.time + 600000 }])
+    assert.match(await page.locator('.notice').innerText(), /7 × 8/)
+    await click('lesson:multiply-facts')
+    await click('practice:multiply-facts')
+    for (let n = 0; n < 12; n++) await solve()
+    assert.match(await page.locator('.targets').innerText(), /7 × 8/)
   } finally {
     await b.close()
   }
