@@ -48,7 +48,29 @@ const { resolve } = require('node:path')
     await action('practice:add-bridge').waitFor()
     await click('back')
     await page.locator('.path-hero').waitFor()
-    await click('learn:add-bridge:0')
+    await click('path')
+    await click('stage:1')
+    assert.equal(
+      await page.evaluate(() => document.activeElement.id),
+      'stage-1',
+    )
+    await page.evaluate(() => {
+      state.history.push({
+        mode: 'practice',
+        focus: 'add-facts',
+        time: Date.now(),
+        items: Array.from({ length: 12 }, () => ({
+          family: 'add-facts',
+          a: 3,
+          b: 4,
+          op: '+',
+          answer: 7,
+          ms: 700,
+        })),
+      })
+    })
+    await click('home')
+    await click('learn:subtract-facts:0')
     await click('back')
     await page.locator('.path-hero').waitFor()
     await page.evaluate(() => {

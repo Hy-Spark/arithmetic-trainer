@@ -495,8 +495,11 @@ function act(action) {
     case 'methods':
       methods()
       break
+    case 'stage':
     case 'jump': {
-      const section = document.getElementById('operation-' + arg)
+      const section = document.getElementById(
+        (go === 'stage' ? 'stage-' : 'operation-') + arg,
+      )
       section.focus({ preventScroll: true })
       section.scrollIntoView()
       break

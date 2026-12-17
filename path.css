@@ -191,6 +191,26 @@
   max-width: 650px;
   font-size: 15px;
 }
+.stage-links {
+  display: flex;
+  margin: 16px 0 10px;
+  gap: 6px;
+}
+.stage-links button {
+  min-height: 40px;
+  min-width: 39px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  color: var(--purple);
+  background: #eeecff;
+  font-size: 15px;
+}
+.stage-links button:hover {
+  background: #dedaff;
+}
+.path-page section[id] {
+  scroll-margin-top: 16px;
+}
 .chapter {
   margin-top: 28px;
   gap: 10px;

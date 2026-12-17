@@ -65,9 +65,8 @@ function pathHero(c) {
    <div><div class="eyebrow">${f ? 'Stage ' + f.stage + ' · ' + f.chapter : 'All four stages complete'}</div>
    <h1>${f?.name ?? 'All skills complete'}</h1>
    <p>${f ? `<b>${taskName(f)}</b>${nextEx ? ` <span class="hero-example">${nextEx}</span>` : ''} · ${requirement(f)}` : 'Keep up with reviews and put your speed to the test.'}</p>
-   ${f && !f.levels.length ? '<p class="foundation-note">Start with recall, or jump straight to a worked example and try it with guidance.</p>' : ''}
+   ${f && !f.levels.length ? '<p class="foundation-note">Recall these facts from memory. For step-by-step lessons, choose a method on the path.</p>' : ''}
    <div class="actions">${button(f?.action ?? 'sprint', (f ? stepLabel(f) : 'Start sprint') + arrow, 'primary lime')}
-   ${f && !f.levels.length ? button('learn:add-bridge:0', 'See a worked example', 'path-link') : ''}
    ${button('path', 'View path · ' + c.count + ' / ' + c.skills.length, 'path-link')}</div></div></section>`
 }
 function pathSummary(c) {
@@ -185,16 +184,17 @@ function pathPage() {
   const c = Course.build(state)
   page(
     `<div class="path-page"><h1>Learning path</h1>
- <p>Learn any method step by step, drill 12 problems like its example, or select a skill name or Practice for a full-skill set. Replays keep your best result.</p>
+ <p><b>Learn</b> walks you through the example. <b>12 like this</b> practices just that method.</p>
  ${pathSummary(c)}
  ${pathNext(c)}
+ <div class="stage-links" role="group" aria-label="Jump to a stage">${c.stages.map(({ name }, i) => `<button data-go="stage:${i}" aria-label="${name}">${['Foundations', '+ and −', '×', '÷'][i]}</button>`).join('')}</div>
  <details class="how"><summary>How to complete a skill</summary><p>Get 3 out of 3 on each lesson check. Pass a focused set with 7 of 10 unguided answers clean. Direct recall skips lessons and needs 9 of 12. A clean answer uses no hint, wrong digit or deletion. Use at most one hint on counted questions. Confirm a skill on a later day with 10 of 12 clean in review.</p></details>
  ${c.stages
    .map(
      (
        { name, rows, count },
        i,
-     ) => `<section><div class="row chapter"><div><div class="eyebrow">Stage ${i + 1}</div><h2>${name}</h2></div><b>${count} / ${rows.length}</b></div>
+     ) => `<section id="stage-${i}" tabindex="-1"><div class="row chapter"><div><div class="eyebrow">Stage ${i + 1}</div><h2>${name}</h2></div><b>${count} / ${rows.length}</b></div>
  <div class="list">${rows.map((f) => pathRow(f, f === c.next)).join('')}</div></section>`,
    )
    .join('')}
