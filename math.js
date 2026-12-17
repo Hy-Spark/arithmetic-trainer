@@ -232,5 +232,11 @@
     return `${a}${op}${b}`;
   }
 
-  globalThis.MathKit = { families, random, hint, key };
+  function problems(id) {
+    const pool = practiceByFamily.get(id);
+    if (!pool) throw new RangeError(`Unknown arithmetic family: ${id}`);
+    return pool.map((p) => ({ ...p }));
+  }
+
+  globalThis.MathKit = { families, random, hint, key, problems };
 })();
