@@ -17,19 +17,19 @@ function value(expression) {
   return total;
 }
 
-test("each addition and subtraction level has a valid example and at least six distinct problems", () => {
+test("each addition and subtraction lesson has a valid example and at least nine distinct problems", () => {
   const arithmeticFamilies = globalThis.MathKit.families.filter(({ op }) => op === "+" || op === "−");
   assert.deepEqual(Object.keys(lessons), arithmeticFamilies.map(({ id }) => id));
+  assert.deepEqual(Object.values(lessons).map((levels) => levels.length), [0, 2, 2, 1, 2, 2]);
 
   for (const { id } of arithmeticFamilies) {
     const levels = lessons[id];
-    assert.equal(levels.length, 2);
-    assert.notEqual(levels[0].title, levels[1].title);
+    assert.equal(new Set(levels.map(({ title }) => title)).size, levels.length);
 
     for (const level of levels) {
       const pool = problems(id).filter(level.accepts);
       const context = `${id}, ${level.title}`;
-      assert.ok(new Set(pool.map(key)).size >= 6, context);
+      assert.ok(new Set(pool.map(key)).size >= 9, context);
       assert.ok(pool.some(({ a, b }) => a === level.example[0] && b === level.example[1]), context);
       assert.ok(level.why.length > 0, context);
 
@@ -53,27 +53,51 @@ test("each addition and subtraction level has a valid example and at least six d
   }
 });
 
-test("guided steps use counting, place value, and compensation before solving the original problem", () => {
+test("guided steps use columns, count up, or shift both numbers", () => {
   const cases = [
-    ["add-facts", 0, [3, 6], [6, 9]],
-    ["add-facts", 1, [5, 8], [2, 3, 13]],
-    ["add-bridge", 0, [47, 33], [3, 30, 80]],
-    ["add-bridge", 1, [68, 39], [1, 108, 107]],
-    ["add-place", 0, [42, 35], [30, 72, 77]],
-    ["add-place", 1, [61, 42], [100, 0, 3, 103]],
-    ["subtract-facts", 0, [8, 3], [2, 3, 5]],
-    ["subtract-facts", 1, [13, 8], [2, 3, 5]],
-    ["subtract-bridge", 0, [83, 47], [3, 33, 36]],
-    ["subtract-bridge", 1, [142, 67], [3, 30, 42, 75]],
-    ["subtract-place", 0, [86, 42], [40, 46, 44]],
-    ["subtract-place", 1, [198, 98], [2, 98, 100]],
+    ["add-bridge", 0, "columns", [47, 35], [12, 8, 82]],
+    ["add-bridge", 0, "columns", [47, 33], [10, 8, 80]],
+    ["add-bridge", 1, "columns", [68, 39], [17, 10, 107]],
+    ["add-bridge", 1, "columns", [69, 31], [10, 10, 100]],
+    ["add-place", 0, "columns", [42, 35], [7, 7, 77]],
+    ["add-place", 1, "columns", [72, 53], [5, 12, 125]],
+    ["add-place", 1, "columns", [60, 40], [0, 10, 100]],
+    ["subtract-facts", 0, "jumps", [13, 8], [2, 3, 5]],
+    ["subtract-bridge", 0, "jumps", [83, 47], [3, 33, 36]],
+    ["subtract-bridge", 1, "jumps", [142, 67], [3, 30, 42, 75]],
+    ["subtract-place", 0, "columns", [86, 42], [4, 4, 44]],
+    ["subtract-place", 0, "columns", [80, 40], [0, 4, 40]],
+    ["subtract-place", 1, "shift", [79, 38], [2, 81, 41]],
+    ["subtract-place", 1, "shift", [198, 98], [2, 200, 100]],
   ];
 
-  for (const [id, index, [a, b], answers] of cases) {
+  for (const [id, index, visual, [a, b], answers] of cases) {
     const problem = problems(id).find((problem) => problem.a === a && problem.b === b);
     assert.ok(problem, `${id} ${a}, ${b}`);
     const level = lessons[id][index];
     assert.ok(level.accepts(problem), level.title);
+    assert.equal(level.visual, visual);
     assert.deepEqual(level.steps(problem).map(({ answer }) => answer), answers, level.title);
   }
+});
+
+test("carry and no-carry lessons distinguish the ones total and the hundreds boundary", () => {
+  const levels = [...lessons["add-bridge"], ...lessons["add-place"]];
+  const cases = [
+    { a: 47, b: 33 },
+    { a: 69, b: 31 },
+    { a: 40, b: 59 },
+    { a: 40, b: 60 },
+  ];
+  for (const [index, problem] of cases.entries()) {
+    assert.deepEqual(levels.map((level) => level.accepts(problem)), levels.map((_, n) => n === index));
+  }
+  assert.ok(levels.every((level) => !level.accepts({ a: 100, b: 3 })));
+});
+
+test("small differences count up through ten only for a teen minus a digit", () => {
+  const [level] = lessons["subtract-facts"];
+  assert.ok(level.accepts({ a: 11, b: 9 }));
+  assert.ok(!level.accepts({ a: 10, b: 6 }));
+  assert.ok(!level.accepts({ a: 15, b: 11 }));
 });
