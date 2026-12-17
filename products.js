@@ -70,7 +70,7 @@
     "multiply-place": [
       {
         title: "Multiply a whole number of tens",
-        why: "A round number such as 40 is 4 tens, so 7 × 40 is 7 × 4 tens. Multiply the digits, then turn the result back into tens.",
+        why: "Treat each ten as one group. Multiply the number of groups, then put the zero back.",
         example: [7, 40],
         accepts: (p) => p.family === "multiply-place" && p.b % 10 === 0 && p.b < 100,
         steps({ a, b, answer }) {
@@ -152,7 +152,7 @@
     "divide-chunks": [
       {
         title: "Divide a whole number of tens",
-        why: "Divide the tens as if they were ones, then keep the answer in tens. 280 is 28 tens, and 28 tens ÷ 7 is 4 tens, or 40.",
+        why: "Set the final zero aside. Divide the number of tens, then put the zero back.",
         example: [280, 7],
         accepts: (p) => p.family === "divide-chunks" && p.answer % 10 === 0,
         steps({ a, b, answer }) {
