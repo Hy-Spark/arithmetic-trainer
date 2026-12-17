@@ -1,0 +1,278 @@
+/* Worked division animation from division.js. Every rule is scoped to .qd.
+   Base styles are the finished diagram; animations only supply the earlier frames.
+   Transient copies (.qd-tmp) are hidden unless their window animation is running. */
+.qd {
+  --qd-ink: #201f35;
+  --qd-muted: #666579;
+  --qd-purple: #5443db;
+  --qd-lime: #e1fd82;
+  --qd-lavender: #dcd8fb;
+  --qd-amber: #ffe2a8;
+  --qd-line: #bdb6ec;
+  --qd-strike: #c8466e;
+  margin: 0;
+  color: var(--qd-ink);
+  text-align: center;
+}
+.qd .qd-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+.qd text {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+}
+.qd .qd-digit,
+.qd .qd-total,
+.qd .qd-part {
+  fill: var(--qd-ink);
+  font-weight: 500;
+}
+.qd .qd-new,
+.qd .qd-ghost,
+.qd .qd-block-label,
+.qd .qd-op-small {
+  fill: var(--qd-purple);
+  font-weight: 650;
+}
+.qd .qd-ghost {
+  fill-opacity: 0.5;
+}
+.qd .qd-op-small {
+  text-anchor: end;
+}
+.qd .qd-sign {
+  fill: var(--qd-muted);
+  font-weight: 500;
+}
+.qd .qd-drop {
+  fill: var(--qd-muted);
+  font-weight: 500;
+}
+.qd .qd-note {
+  fill: var(--qd-muted);
+  font-weight: 500;
+  text-anchor: start;
+}
+.qd .qd-badge rect {
+  fill: var(--qd-purple);
+}
+.qd .qd-badge-text {
+  fill: #fff;
+  font-weight: 700;
+}
+.qd .qd-lane {
+  fill: rgba(84, 67, 219, 0.06);
+}
+.qd .qd-wall {
+  fill: none;
+  stroke: var(--qd-line);
+  stroke-width: 2;
+  stroke-dasharray: 4 5;
+  stroke-linecap: round;
+}
+.qd .qd-glow {
+  fill: rgba(84, 67, 219, 0.13);
+}
+.qd .qd-pill,
+.qd .qd-tag {
+  fill: var(--qd-lime);
+}
+.qd .qd-rest {
+  fill: var(--qd-amber);
+}
+.qd .qd-bar {
+  fill: #fff;
+  stroke: var(--qd-line);
+  stroke-width: 2;
+}
+.qd .qd-block {
+  fill: var(--qd-lavender);
+}
+.qd .qd-over {
+  fill: rgba(200, 70, 110, 0.08);
+  stroke: var(--qd-strike);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.qd .qd-brace,
+.qd .qd-arrow,
+.qd .qd-strike {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.qd .qd-brace {
+  stroke: var(--qd-muted);
+  stroke-width: 1.6;
+}
+.qd .qd-arrow {
+  stroke: var(--qd-purple);
+}
+.qd .qd-strike {
+  stroke: var(--qd-strike);
+  stroke-width: 2.4;
+}
+.qd .qd-draw {
+  stroke-dasharray: 1 2;
+  animation: qd-draw var(--d, 0.4s) ease-out var(--t, 0s) both;
+}
+.qd g {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.qd .qd-tmp {
+  opacity: 0;
+  animation: qd-window var(--d) linear var(--t);
+}
+.qd .qd-on {
+  animation: qd-on var(--d) var(--e) var(--t) both;
+}
+.qd .qd-off {
+  animation: qd-off var(--d) var(--e) var(--t) both;
+}
+.qd .qd-fade {
+  animation: qd-fade var(--d) var(--e) var(--t) both;
+}
+.qd .qd-x {
+  animation: qd-x var(--d) var(--e) var(--t) both;
+}
+.qd .qd-y {
+  animation: qd-y var(--d) var(--e) var(--t) both;
+}
+.qd .qd-grow {
+  animation: qd-grow var(--d) var(--e) var(--t) both;
+}
+.qd .qd-sx {
+  transform-origin: 0 50%;
+  animation: qd-sx var(--d) var(--e) var(--t) both;
+}
+.qd .qd-bow {
+  animation: qd-bow var(--d) linear var(--t) both;
+}
+.qd .qd-dim {
+  opacity: 0.45;
+  animation: qd-dim var(--d) var(--e) var(--t) both;
+}
+@keyframes qd-window {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+@keyframes qd-on {
+  from {
+    opacity: 0;
+    transform: scale(var(--s0));
+  }
+}
+@keyframes qd-off {
+  to {
+    opacity: 0;
+    transform: scale(var(--s1));
+  }
+}
+@keyframes qd-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes qd-x {
+  from {
+    transform: translateX(var(--dx));
+  }
+}
+@keyframes qd-y {
+  from {
+    transform: translateY(var(--dy));
+  }
+}
+@keyframes qd-grow {
+  from {
+    transform: scale(var(--s));
+  }
+}
+@keyframes qd-sx {
+  from {
+    transform: scaleX(var(--s));
+  }
+}
+@keyframes qd-bow {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.33, 0.6, 0.55, 1);
+  }
+  50% {
+    transform: translateX(var(--b));
+    animation-timing-function: cubic-bezier(0.45, 0, 0.67, 0.4);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes qd-dim {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes qd-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.qd .qd-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.qd .qd-steps {
+  max-width: 34em;
+  margin: 10px auto 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.qd .qd-steps li {
+  margin: 4px 0;
+  animation: qd-rise 0.4s ease-out var(--t, 0s) both;
+}
+.qd .qd-steps li.qd-was {
+  animation:
+    qd-rise 0.4s ease-out var(--t, 0s) both,
+    qd-was 0.4s ease var(--t2, 0s) forwards;
+}
+.qd .qd-steps .qd-final {
+  margin-top: 8px;
+  color: var(--qd-purple);
+  font-size: 17px;
+  font-weight: 650;
+}
+@keyframes qd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes qd-was {
+  to {
+    color: var(--qd-muted);
+  }
+}
+/* Standalone fallback; motion.css also stops animation inside .motion .scene. A replay
+   marks the scene or the figure with .play-once to run the animation a single time. */
+@media (prefers-reduced-motion: reduce) {
+  :not(.play-once) > .qd:not(.play-once) *,
+  :not(.play-once) > .qd:not(.play-once) *::before,
+  :not(.play-once) > .qd:not(.play-once) *::after {
+    animation: none !important;
+  }
+}
