@@ -2,9 +2,18 @@
 
 Open **index.html** in Edge or Chrome. Everything runs locally, including the font and illustration. Keep the file in the same place and use the same browser profile. Local file storage can be specific to the file path. Private browsing, clearing site data or moving the folder can leave you without your history. Progress offers a JSON export for analysis. There is no sync or import.
 
+## Learning path
+
+**Train** opens at your first unfinished step. **Path** shows all 13 skills across foundations, addition and subtraction, multiplication, and division. Select a skill name to revisit any lesson or practice again. You can work ahead. The path uses saved lesson checks and focused sets, including existing results where available.
+
+- Pass each lesson with three correct first answers. You can skip straight to the check. Small sums, table products and table quotients go straight to recall practice.
+- Complete the skill with a focused set. Get 7 of 10 unguided problems clean, or 9 of 12 in recall practice. Use at most one hint on counted questions. A qualifying review can also earn practice credit.
+- Confirm the skill on a later day with 10 of 12 clean in a review, using at most one hint. This separate milestone records a successful delayed check. You can keep moving through the path while reviews are pending.
+- Replays keep your best check and earned milestones. Due dates still adjust after a weaker set. These thresholds are training targets. Measure speed in sprints.
+
 ## First week
 
-1. Start with a two-minute sprint. Type the number and the next question appears. Backspace corrects a digit. Enter selects an unfinished answer. Esc abandons the set.
+1. Follow the next step on **Train**. Try a two-minute sprint whenever you want to benchmark speed. Type the number and the next question appears. Backspace corrects a digit. Enter selects an unfinished answer. Esc abandons the set.
 2. Open **Methods** for 21 interactive lessons. Worked examples animate all four operations. Use **New example** to change the numbers, or **Replay** to watch the same calculation. With reduced motion enabled, use **Play animation** for a single playback. Small sums and table facts have direct recall sets under **Train**. Each level shows a worked example, guides you through a different problem and checks three new examples. Type each response and press Enter to check. Press Enter again to continue. You can reveal a guided step or skip to the check. Only first submissions on the three independent problems count toward your latest lesson result. Lessons do not change sprint scores or review dates. See [the methods overview](METHODS.md) for selection advice and sources.
 3. Pick **Start practice** for 12 problems in a single skill. From a sprint's **Problem breakdown**, choose **Practice this fact** to meet the exact fact again in your next focused set, or **Practice with new numbers** for more practice on the same skill. Use **?** for a worked solution in practice or to reveal the answer in a recall set. Only Mixed set and Sprint mix operations.
 4. On later days, do the due review before refreshing the method. Use the same keyboard and similar conditions for sprints. Compare the last five scores and delayed checks over several days. A single fast set says little about retention.
@@ -20,4 +29,4 @@ Open **index.html** in Edge or Chrome. Everything runs locally, including the fo
 
 ## Development
 
-No build step. Run `node --test` for arithmetic, curriculum and scheduling tests. For browser tests, make `playwright-core` available to Node and run `node checks/edge.cjs`, `node checks/lessons.cjs` and `node checks/diagrams.cjs` with Microsoft Edge installed. The last check renders every multiplication and division problem at a 320px viewport and checks for clipped text. All use temporary browser profiles.
+No build step. Run `node --test` for arithmetic, curriculum and scheduling tests. For browser tests, make `playwright-core` available to Node and run `node checks/edge.cjs`, `node checks/lessons.cjs` `node checks/path.cjs` and `node checks/diagrams.cjs` with Microsoft Edge installed. The last check renders every multiplication and division problem at a 320px viewport and checks for clipped text. All use temporary browser profiles.

@@ -87,9 +87,9 @@
     const history = Array.isArray(state?.history) ? state.history : []
     let practiced = false
     let retained = false
-    history.forEach((r, at) => {
+    history.forEach((r) => {
       if (retained || !focused(r) || r.focus !== id) return
-      const e = forRun(r, history.slice(0, at))
+      const e = forRun(r, history)
       practiced ||= e.practiced
       retained ||= e.retained
     })

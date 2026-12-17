@@ -21,7 +21,7 @@ const skillOrder = [
 
 function answer(expression) {
   const [a, op, b] = expression.split(' ')
-  return { '+': Number(a) + Number(b), '−': a - b }[op]
+  return { '+': Number(a) + Number(b), '−': a - b, '×': a * b, '÷': a / b }[op]
 }
 
 ;(async () => {
@@ -98,7 +98,9 @@ function answer(expression) {
 
     await pathNav.click()
     assert.deepEqual(
-      await rows.evaluateAll((items) => items.map((item) => item.dataset.skill)),
+      await rows.evaluateAll((items) =>
+        items.map((item) => item.dataset.skill),
+      ),
       skillOrder,
     )
     assert.equal(
@@ -156,8 +158,48 @@ function answer(expression) {
       await page.locator('.path-skill[data-status="complete"]').count(),
       0,
     )
+    // From a clean profile, follow the primary action through the entire course.
+    await click('home')
+    const primary = page.locator('main .primary').first()
+    const sets = []
+    let lessons = 0
+    for (let step = 0; step < 34; step++) {
+      const action = await primary.getAttribute('data-go')
+      await primary.click()
+      if (action.startsWith('learn:')) {
+        await checkLesson()
+        lessons++
+      } else {
+        assert.match(action, /^practice:/)
+        sets.push(action.split(':')[1])
+        await practice()
+      }
+    }
+    assert.deepEqual(sets, skillOrder)
+    assert.equal(lessons, 21)
+    assert.equal(await primary.getAttribute('data-go'), 'sprint')
+    await primary.click()
+    assert.equal(await page.locator('.bar b').innerText(), 'Two-minute sprint')
+    await page.keyboard.press('Escape')
+    await page.reload()
+    await expectStep('sprint')
+    await pathNav.click()
+    assert.equal(await page.locator('[data-status="complete"]').count(), 13)
+    // A delayed review earns a second, separate milestone.
+    await page.clock.install({ time: new Date(Date.now() + 86400000) })
+    await page.reload()
+    await click('review:add-facts')
+    for (let i = 0; i < 12; i++) await solvePractice()
+    await pathNav.click()
+    assert.match(await skill('add-facts').innerText(), /Review passed/)
+    assert.match(
+      await page.locator('.course-summary').innerText(),
+      /1 confirmed in review/,
+    )
     assert.deepEqual(pageErrors, [])
-    console.log('Guided path progression, revisit, persistence and reset passed at 360px.')
+    console.log(
+      'Guided path progression, revisit, persistence and reset passed at 360px.',
+    )
   } finally {
     await browser.close()
   }
