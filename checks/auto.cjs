@@ -38,12 +38,6 @@ const { resolve } = require('node:path')
     const wait = (ms) => page.clock.fastForward(ms)
     const solve = async () =>
       page.keyboard.type(String(await page.evaluate(() => run.item.answer)))
-    const rates = () =>
-      scene.evaluate((el) => [
-        ...new Set(
-          el.getAnimations({ subtree: true }).map((a) => a.playbackRate),
-        ),
-      ])
     await click('practice:add-facts')
     await wait(6100)
     assert.equal(await scene.locator('.recall-scene').count(), 1)
@@ -55,7 +49,6 @@ const { resolve } = require('node:path')
     assert.equal(await scene.count(), 0)
     await page.keyboard.press('Escape')
     await click('op:0')
-    await click('lesson:add-bridge')
     await click('practice:add-bridge')
     await wait(4000)
     const n = String(await page.evaluate(() => run.item.answer))
@@ -64,32 +57,38 @@ const { resolve } = require('node:path')
     assert.equal(await scene.count(), 0)
     await wait(3100)
     assert.equal(await scene.count(), 1)
-    assert.deepEqual(await rates(), [0.65])
-    await click('pause')
-    assert.equal(await page.locator('[data-go=pause]').innerText(), 'Resume')
-    await click('pause')
-    await page.locator('.play-position').fill('500')
-    assert.equal(await page.locator('[data-go=pause]').innerText(), 'Resume')
-    const mid = await scene.evaluate((el) =>
-      el.getAnimations({ subtree: true }).map((a) => a.currentTime),
-    )
-    assert.ok(mid.every((t) => t > 0 && Math.abs(t - mid[0]) < 2))
-    await click('pause')
-    await page.selectOption('.play-rate', '0.4')
+    const part = () => page.locator('#help .motion').getAttribute('data-part')
+    assert.equal(await part(), '0')
+    await wait(15000)
+    assert.equal(await part(), '0')
+    const atStop = () =>
+      scene.evaluate((el) => {
+        const box = el.closest('.motion')
+        const t = timelines.get(box)
+        const end = t.bounds[Number(box.dataset.part)]
+        return t.animations.every((a) => Math.abs(a.currentTime - end) < 1)
+      })
+    await wait(100)
+    assert.ok(await atStop(), 'all tracks hold on the first step')
+    await click('next-step')
+    assert.equal(await part(), '1')
+    await wait(6000)
+    assert.ok(await atStop(), 'the next step also stops')
     await click('replay')
-    assert.deepEqual(await rates(), [0.4])
+    assert.equal(await part(), '1')
+    assert.equal(await atStop(), false, 'replay starts the current step over')
+    assert.equal(
+      await page.locator('.play-rate,.play-position,[data-go=pause]').count(),
+      0,
+    )
     assert.equal(await page.locator('#answer').inputValue(), n[0])
     await page.keyboard.type(n.slice(1))
     assert.equal(await scene.count(), 0)
-    await delay.selectOption('0')
-    await wait(20000)
-    assert.equal(await scene.count(), 0)
-    await delay.selectOption('3')
-    await wait(3100)
+    await wait(6100)
     assert.equal(await scene.count(), 1)
     await solve()
     for (let i = 2; i < 12; i++) {
-      await wait(3100)
+      await wait(6100)
       assert.equal(await scene.count(), 1)
       await solve()
     }
@@ -99,6 +98,16 @@ const { resolve } = require('node:path')
       ),
       true,
     )
+    await click('home')
+    await click('progress')
+    await delay.selectOption('0')
+    await click('home')
+    await click('mixed')
+    await wait(20000)
+    assert.equal(await scene.count(), 0)
+    await page.keyboard.press('Escape')
+    await click('progress')
+    await delay.selectOption('3')
     await click('home')
     await click('mixed')
     await page.evaluate(() => window.dispatchEvent(new Event('blur')))
@@ -124,6 +133,8 @@ const { resolve } = require('node:path')
     await page.reload()
     await click('methods')
     await click('learn:subtract-bridge:3')
+    while (await page.locator('[data-go=next-step]').count())
+      await click('next-step')
     await click('guide')
     await page.evaluate(() => {
       for (const s of study.level.steps(study.guided)) {
@@ -147,12 +158,12 @@ const { resolve } = require('node:path')
         run.queue.every((p) => Lessons.match(p) === study.level),
       ),
     )
-    assert.equal(await delay.inputValue(), '3')
+    assert.equal(await page.evaluate(() => state.delay), 3)
     await wait(3100)
-    assert.deepEqual(await rates(), [0.4])
+    assert.equal(await part(), '0')
     assert.deepEqual(errors, [])
     console.log(
-      'Automatic solutions, timer reset, speed, replay, full set, sprint isolation and targeted practice passed.',
+      'Automatic solutions, timer reset, step control, replay, full set, sprint isolation and targeted practice passed.',
     )
   } finally {
     await browser.close()

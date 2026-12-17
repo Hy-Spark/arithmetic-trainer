@@ -60,7 +60,7 @@ function pathSummary(c) {
   return `<div class="course-summary"><div class="row"><b>${c.count} of ${c.skills.length} skills complete</b><small>${c.retained} confirmed in review</small></div>
  <div class="course-meter" aria-hidden="true">${c.skills.map((f) => `<i class="${f.complete ? 'earned' : f === c.next ? 'now' : ''}"></i>`).join('')}</div></div>`
 }
-function pathRow(f, current) {
+function pathRow(f, current, byOperation = false) {
   const dueNow = state.reviews[f.id]?.due <= day()
   const status = f.complete
     ? 'complete'
@@ -89,8 +89,8 @@ function pathRow(f, current) {
     ? button(learn.action, 'Learn', 'link skill-learn')
     : ''
   return `<div class="path-skill" data-skill="${f.id}" data-status="${status}">
- <span class="number">${f.complete ? checkmark() : f.number}</span>
- ${button('practice:' + f.id, `<span><strong>${f.name}</strong><small>${parts.join(' · ')}</small></span>`, 'skill-open')}
+ ${byOperation ? '' : `<span class="number">${f.complete ? checkmark() : f.number}</span>`}
+ ${button('practice:' + f.id, `<span><strong>${f.name}</strong><small>${byOperation ? f.example : parts.join(' · ')}</small></span>`, 'skill-open')}
  <div class="skill-actions">${learnAction}${mainAction}</div>
  </div>`
 }

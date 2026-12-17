@@ -48,7 +48,8 @@
   animation: appear-step 0.48s ease-out var(--start) both;
 }
 .jump-scene .landing {
-  animation-delay: calc(var(--start) + 0.82s);
+  /* Finish the landing before the next arc or total can begin. */
+  animation-delay: calc(var(--start) + 0.65s);
 }
 .motion-total {
   color: var(--purple);
@@ -133,18 +134,123 @@
 .blackboard details[open] summary {
   background: transparent;
 }
-.motion .play-position {
+
+.motion.narrated figcaption,
+.single-reveal .instruction {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.instruction {
+  margin: 14px auto 0;
+  line-height: 1.45;
+  font-weight: 550;
+  font-size: 17px;
+  text-align: left;
+  max-width: 420px;
+}
+.instruction span {
   display: block;
-  width: min(100%, 320px);
-  margin: 9px auto 0;
-  accent-color: var(--purple);
-  cursor: pointer;
-  height: 18px;
+  color: var(--purple);
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 4px;
 }
-.motion .play-position[hidden] {
-  display: none;
+.step-tools {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 14px;
 }
-.motion .play-tools button:disabled {
-  opacity: 0.5;
-  cursor: default;
+.motion .step-tools .replay,
+#help .step-tools .replay {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  height: 42px;
+  width: 42px;
+  flex-shrink: 0;
+  padding: 0;
+  margin: 0;
+  background: #e9e6ff;
+}
+.step-tools .replay:hover {
+  background: #dcd7ff;
+}
+.step-tools .primary,
+#help .step-tools .primary {
+  margin: 0;
+  padding: 12px 17px;
+  font-size: 15px;
+  gap: 10px;
+}
+.arena:has(#help .motion),
+.arena:has([data-go='hint']) {
+  margin-top: clamp(18px, 5vh, 64px);
+}
+.arena:has(#help .motion) .sum,
+.arena:has([data-go='hint']) .sum {
+  margin: 18px 0;
+}
+.motion[data-mode='guided'] .scene svg,
+.blackboard .scene svg {
+  max-height: 225px;
+}
+.motion[data-mode='guided'] {
+  max-width: 420px;
+}
+#step-feedback .step-tools .primary {
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .tutor:has(.worked-example) .segments {
+    margin-bottom: 12px;
+  }
+  .tutor .worked-example .blackboard {
+    padding: 12px;
+    margin-bottom: 0;
+  }
+  .tutor .blackboard .motion {
+    margin: 5px auto;
+  }
+  .tutor .blackboard .step-tools .primary {
+    font-size: 14px;
+    padding: 12px;
+    gap: 6px;
+  }
+  .tutor .blackboard .row h2 {
+    margin-bottom: 0;
+  }
+  .tutor .instruction {
+    font-size: 15px;
+  }
+  .tutor .worked-example .scene svg {
+    max-height: 185px;
+  }
+}
+
+@media (max-width: 849px) {
+  .tutor .teaching-copy .step-question {
+    display: block;
+    font-size: 17px;
+    line-height: 1.35;
+    margin: 10px 0 0;
+  }
+  .tutor .teaching-copy .method-purpose {
+    order: 3;
+    font-size: 15px;
+    margin-top: 12px;
+  }
+  .tutor .teaching-copy .actions:empty {
+    display: none;
+  }
+  .tutor .motion[data-mode='guided'] .scene svg {
+    max-height: 178px;
+  }
+  .tutor:has(.motion[data-mode='guided']) .step-form label {
+    margin-top: 8px;
+  }
 }

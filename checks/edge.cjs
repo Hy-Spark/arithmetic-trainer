@@ -29,8 +29,7 @@ const { chromium } = require('playwright-core'),
     }
     await page.setViewportSize({ width: 390, height: 844 })
     await click('op:2')
-    await click('lesson:multiply-facts')
-    await page.locator('.primary').click()
+    await click('practice:multiply-facts')
     assert.equal(await page.locator('#help').innerText(), 'Show answer')
     await click('hint')
     assert.equal(await page.locator('#help .recall-scene').count(), 1)
@@ -148,8 +147,7 @@ const { chromium } = require('playwright-core'),
 
     await seed([sprint, { ...sprint, time: sprint.time + 600000 }])
     assert.match(await page.locator('.notice').innerText(), /7 × 8/)
-    await click('lesson:multiply-facts')
-    await click('practice:multiply-facts')
+    await page.locator('.notice').click()
     for (let n = 0; n < 12; n++) await solve()
     assert.match(await page.locator('.targets').innerText(), /7 × 8/)
 
@@ -212,13 +210,12 @@ const { chromium } = require('playwright-core'),
     ]
     for (const [operation, family] of focusSkills) {
       await click('op:' + operation)
-      await click('lesson:' + family)
       await click('practice:' + family)
       const hint = page.locator('#help .scene')
       assert.equal(await hint.count(), 0, family)
       await solve()
       await solve()
-      assert.equal(await page.locator('#help').innerText(), 'Show hint')
+      assert.equal(await page.locator('#help').innerText(), 'Show me how')
       await page.keyboard.press('?')
       assert.equal(await hint.count(), 1, family)
       assert.ok(
@@ -233,7 +230,7 @@ const { chromium } = require('playwright-core'),
       )
       await solve()
       assert.equal(await hint.count(), 0, family)
-      assert.equal(await page.locator('#help').innerText(), 'Show hint')
+      assert.equal(await page.locator('#help').innerText(), 'Show me how')
       await page.keyboard.press('Escape')
     }
   } finally {

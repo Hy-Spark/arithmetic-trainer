@@ -26,7 +26,7 @@ function shiftScene(p) {
     <div class="shift-pair shift-new"><b>${p.a + by}</b>−<b>${p.b + by}</b></div>
     <div class="motion-total" style="--start:2.2s">Same difference · ${p.answer}</div></div>`
 }
-function visual(p, method) {
+function visual(p, method, options) {
   if (!MathKit.trainable(p) || recallOnly(p.family)) return ''
   let scene = ''
   if (method?.visual === 'jumps') scene = jumpScene(p, method.steps(p))
@@ -35,7 +35,7 @@ function visual(p, method) {
   else if (p.op === '×') scene = globalThis.ProductMotion?.render(p)
   else if (p.op === '÷') scene = globalThis.DivisionMotion?.render(p)
   if (!scene) return ''
-  return player(p, scene)
+  return player(p, scene, method, options)
 }
 function recallAnimation(p) {
   return player(
@@ -43,73 +43,122 @@ function recallAnimation(p) {
     `<div class="recall-scene">${expression(p)} = <b>${p.answer}</b></div>`,
   )
 }
-function player(p, scene) {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  return `<div class="motion"><div class="scene">${scene}</div>
-   <input class="play-position" type="range" min="0" max="1000" value="0" aria-label="Solution playback position" hidden>
-   <div class="play-tools">
-   <button class="link replay" type="button" data-go="replay" aria-label="Replay animation for ${expression(p)}">${reduced ? 'Play animation' : '↻ Replay'}</button>
-   <button class="link" type="button" data-go="pause">Pause</button>
-   <select aria-label="Animation speed" class="play-rate">${[0.4, 0.65, 1].map((r) => `<option value="${r}" ${(state.playRate ?? 0.65) === r ? 'selected' : ''}>${r}×</option>`).join('')}</select></div></div>`
+
+function player(p, scene, method, { part = 0, mode = 'walk' } = {}) {
+  const { a, b, op, answer, family } = p
+  const level = method ? Lessons.levels[family].indexOf(method) : -1
+  const data = encodeURIComponent(
+    JSON.stringify({ a, b, op, answer, family, level }),
+  )
+  return `<div class="motion" data-problem-info="${data}" data-part="${part}" data-mode="${mode}">
+    <div class="scene" aria-hidden="true">${scene}</div>
+    <div class="instruction" aria-live="polite"></div>
+    <div class="step-tools"></div></div>`
 }
-function setRate(scene) {
-  for (const a of scene.getAnimations({ subtree: true }))
-    a.playbackRate = state.playRate ?? 0.65
-}
-// One clock for the whole diagram, including the captions and delayed steps.
+
 const timelines = new WeakMap()
 function attachPlayer(scene) {
   const box = scene.closest('.motion')
+  if (!box || timelines.has(box)) return
+  const p = JSON.parse(decodeURIComponent(box.dataset.problemInfo))
+  const method = Lessons.levels[p.family]?.[p.level]
+  // Reduced motion still gets each stage automatically, with travel removed.
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (reduce) {
+    scene.classList.add('play-once')
+    scene.querySelector('.qc')?.classList.add('play-once')
+  }
   const animations = scene.getAnimations({ subtree: true })
-  if (!box || !animations.length) return
-  setRate(scene)
-  const slider = box.querySelector('.play-position')
-  const pause = box.querySelector('[data-go=pause]')
   const end = Math.max(
+    0,
     ...animations.map((a) => a.effect.getComputedTiming().endTime),
   )
-  slider.hidden = false
-  const timeline = { animations, end, frame: 0 }
-  timelines.set(scene, timeline)
-  const sync = () => {
-    if (!scene.isConnected || timelines.get(scene) !== timeline) return
-    const time = Math.max(...animations.map((a) => a.currentTime ?? 0))
-    slider.value = (1000 * time) / end
-    if (time >= end) {
-      pause.disabled = true
-      return
+  const captions = [...scene.querySelectorAll('figcaption li')]
+  const steps = method
+    ? method.steps(p).map((s) => s.explanation)
+    : captions.map((el) => el.textContent)
+  // Expressions without a dedicated lesson follow their native diagram captions.
+  const marks = scene
+    .querySelector('.qc')
+    ?.dataset.stepEnds?.split(',')
+    .map(Number)
+  const bounds = method
+    ? StepTiming.bounds(p, method, scene)
+    : (marks ?? [
+        ...captions
+          .slice(1)
+          .map((el) => parseFloat(el.style.getPropertyValue('--t')) * 1000),
+        end,
+      ])
+  if (steps.length) box.classList.add('narrated')
+  else box.classList.add('single-reveal')
+  for (const a of animations) {
+    a.pause()
+    if (reduce) {
+      const frames = a.effect.getKeyframes()
+      if (
+        frames.some((f) => f.transform || f.translate || f.strokeDashoffset)
+      ) {
+        a.effect.setKeyframes(
+          frames.map((f) => ({ ...f, easing: 'steps(1,end)' })),
+        )
+      }
     }
-    if (animations.some((a) => a.playState === 'running'))
-      timeline.frame = requestAnimationFrame(sync)
   }
-  slider.oninput = () => {
-    cancelAnimationFrame(timeline.frame)
-    const position = (end * slider.valueAsNumber) / 1000
-    for (const a of animations) {
-      a.pause()
-      a.currentTime = position
-    }
-    pause.disabled = position >= end
-    pause.textContent = position >= end ? 'Pause' : 'Resume'
-  }
-  timeline.sync = sync
-  pause.disabled = false
-  sync()
+  const timeline = { animations, steps, bounds, frame: 0, p, method }
+  timelines.set(box, timeline)
+  showPart(box, Number(box.dataset.part))
 }
-function pauseMotion(button) {
-  const paused = button.textContent === 'Resume'
-  const scene = button.closest('.motion').querySelector('.scene')
-  const timeline = timelines.get(scene)
-  if (!timeline) return
-  for (const a of timeline.animations) {
-    if (a.currentTime >= a.effect.getComputedTiming().endTime) continue
-    if (paused) a.play()
-    else a.pause()
+
+function showPart(box, part) {
+  const t = timelines.get(box)
+  if (!t || part >= t.bounds.length) return
+  cancelAnimationFrame(t.frame)
+  box.dataset.part = part
+  const start = t.bounds[part - 1] ?? 0
+  const end = t.bounds[part]
+  const mode = box.dataset.mode
+  if (mode === 'example')
+    box.closest('.worked-example').querySelector('.step-question').textContent =
+      t.method.steps(t.p)[part].prompt
+  const last = part === t.bounds.length - 1
+  const instruction = box.querySelector('.instruction')
+  const tools = box.querySelector('.step-tools')
+  if (t.steps.length) {
+    instruction.innerHTML = `<span>Step ${part + 1} of ${t.steps.length}</span> ${t.steps[part]}`
+  } else instruction.textContent = expression(t.p) + ' = ' + t.p.answer
+  const replay = `<button class="link replay" type="button" data-go="replay" aria-label="Replay this step">${icon('M3 11a9 9 0 1 1 2 7M3 4v7h7', 21)}</button>`
+  const next =
+    !last && mode !== 'guided'
+      ? button('next-step', 'Next step ' + arrow, 'primary')
+      : last && mode === 'example'
+        ? button('guide', 'Try it with guidance ' + arrow, 'primary')
+        : ''
+  tools.innerHTML =
+    replay +
+    (mode === 'guided'
+      ? button(
+          'advance',
+          (last ? 'Start the check' : 'Next step') + ' ' + arrow,
+          'primary',
+        )
+      : next)
+  const paint = (time) => {
+    for (const a of t.animations) a.currentTime = time
   }
-  button.textContent = paused ? 'Pause' : 'Resume'
-  if (paused) timeline.sync()
-  if (run) document.querySelector('#answer').focus()
+  // A shared clock stops every track at the same boundary, including delayed
+  // highlights. Advancing early finishes the previous step immediately.
+  const origin = performance.now()
+  const duration = Math.min(4200, Math.max(850, (end - start) * 1.1))
+  function draw(now) {
+    if (!box.isConnected) return
+    const fraction = Math.min(1, Math.max(0, (now - origin) / duration))
+    paint(start + (end - start) * fraction)
+    if (fraction < 1) t.frame = requestAnimationFrame(draw)
+  }
+  draw(origin)
 }
+
 function observeMotion(root) {
   new MutationObserver((changes) => {
     for (const change of changes)

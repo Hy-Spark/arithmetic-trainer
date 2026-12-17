@@ -126,15 +126,18 @@ function home() {
     }
     <div class="row heading"><div><h2>Focused practice</h2><p>Pick an operation to learn or practice one skill.</p></div>${button('mixed', icon('M3 6h3q3 0 6 6t6 6h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3', 18) + ' Mixed set', 'outline')}</div>
     <div class="cards">${names.map((n, i) => button('op:' + i, `<div class="row"><span class="glyph g${i}">${ops[i]}</span>${arrow}</div><h3>${n}</h3><span class="example">${examples[i]}</span>`, 'card')).join('')}</div>
-    ${pick && !ready ? button('lesson:' + pick.f.id, `<span>Suggested · ${pick.f.name}</span>${reason(pick)} ${arrow}`, 'notice bottom') : ''}
+    ${pick && !ready ? button('practice:' + pick.f.id, `<span>Suggested · ${pick.f.name}</span>${reason(pick)} ${arrow}`, 'notice bottom') : ''}
     <footer>${icon('M3 5h18v12H3zM8 21h8m-4-4v4', 17)} Progress saved in this browser</footer>`,
     'home',
   )
 }
 function choose(index) {
-  const list = skillOrder(ops[index])
-  page(`${homeLink()}<h1>${names[index]}</h1><p>Choose a skill to learn a method or practice 12 questions.</p>
-    <div class="list">${list.map((f) => button('lesson:' + f.id, `<div><h3>${f.name}</h3><p>${recallOnly(f.id) ? 'Recall only · ' : ''}${f.example}</p></div>${arrow}`, 'choice')).join('')}</div>`)
+  const { skills } = Course.build(state)
+  const list = skillOrder(ops[index]).map((f) =>
+    skills.find((skill) => skill.id === f.id),
+  )
+  page(`${homeLink()}<h1>${names[index]}</h1><p>Select a skill for 12 practice questions, or choose Learn for a walkthrough.</p>
+    <div class="list">${list.map((f) => pathRow(f, false, true)).join('')}</div>`)
 }
 function start(mode, focus, pinned, method) {
   const sprint = mode === 'sprint'
@@ -158,7 +161,7 @@ function start(mode, focus, pinned, method) {
     `<div class="row bar">${button('exit', icon('M6 6l12 12M18 6 6 18') + ' End', 'link')}<b>${sprint ? 'Two-minute sprint' : mode === 'review' ? 'Review' : title(run)}</b><span id="count"></span></div>
   <div class="track"><div></div></div>
   <section class="arena"><div id="timer"></div><div class="sum"><label for="answer"></label><input id="answer" autocomplete="off" inputmode="numeric" type="text" maxlength="8" spellcheck="false"></div>
-  <div id="help"></div>${autoHelpEnabled() ? delayControl() : ''}<p class="muted">Correct answers advance automatically.</p></section>`,
+  <div id="help"></div><p class="muted">Correct answers advance automatically.</p></section>`,
     'play',
   )
   const input = document.querySelector('#answer')
@@ -210,7 +213,11 @@ function nextItem() {
     : (cue
         ? `<p>${method ? Teaching.intro(p, method).notice : family(p.family).tip}</p>`
         : '') +
-      button('hint', recallOnly(p.family) ? 'Show answer' : 'Show hint', 'link')
+      button(
+        'hint',
+        recallOnly(p.family) ? 'Show answer' : 'Show me how',
+        'link',
+      )
   run.start = performance.now()
   armHelp()
 }
@@ -428,6 +435,7 @@ function progress() {
       '<p>Your completed sessions will appear here.</p>' +
         button('home', 'Go to training ' + arrow, 'primary')
     }</div>
+    ${delayControl()}
     ${hasData ? button('reset', 'Clear local data', 'link') : ''}`,
     'progress',
   )
@@ -560,24 +568,43 @@ main.addEventListener(
 )
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]')
-  if (b?.dataset.go === 'pause') {
-    pauseMotion(b)
-  } else if (b?.dataset.go === 'replay') {
-    const stage = b.closest('.motion').querySelector('.scene')
-    const fresh = stage.cloneNode(true)
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      fresh.classList.add('play-once')
-      fresh.querySelector('.qc')?.classList.add('play-once')
-    }
-    stage.replaceWith(fresh)
-    b.closest('.motion').querySelector('[data-go=pause]').textContent = 'Pause'
+  if (b && ['replay', 'next-step'].includes(b.dataset.go)) {
+    const box = b.closest('.motion')
+    showPart(
+      box,
+      Number(box.dataset.part) + (b.dataset.go === 'next-step' ? 1 : 0),
+    )
     if (run) document.querySelector('#answer').focus()
+    else if (box.dataset.mode === 'guided')
+      main.querySelector('#step-answer')?.focus()
+    else
+      box
+        .querySelector('.primary,.replay:last-child')
+        ?.focus({ preventScroll: true })
   } else if (b) act(b.dataset.go)
-  else if (run && !e.target.closest('select,.play-position'))
+  else if (run && !e.target.closest('select'))
     document.querySelector('#answer').focus()
 })
 document.addEventListener('keydown', (e) => {
   if (e.repeat) return
+  if (
+    e.key === 'ArrowRight' &&
+    !e.altKey &&
+    !e.ctrlKey &&
+    !e.shiftKey &&
+    !e.metaKey &&
+    (!e.target.matches('input,select') ||
+      (['answer', 'step-answer'].includes(e.target.id) && !e.target.value))
+  ) {
+    const next = main.querySelector(
+      '.blackboard [data-go=next-step], #help [data-go=next-step], #step-feedback [data-go=advance], .blackboard [data-go=guide]',
+    )
+    if (next) {
+      e.preventDefault()
+      next.click()
+      return
+    }
+  }
   if (e.key === 'Escape') {
     if (run) act('exit')
     else if (currentPage === 'tutor') lesson(study.id)
@@ -611,17 +638,13 @@ window.addEventListener('focus', () => {
 let helpTimer
 function practiceSolution(p) {
   if (recallOnly(p.family)) return recallAnimation(p)
-  const animation = visual(p, Lessons.match(p))
-  const written = `<p>${Lessons.explain(p)}</p>`
-  return animation
-    ? `${animation}<details><summary>Written steps</summary>${written}</details>`
-    : written
+  return visual(p, Lessons.match(p)) || `<p>${Lessons.explain(p)}</p>`
 }
 function autoHelpEnabled() {
   return run?.mode === 'practice' || run?.mode === 'mixed'
 }
 function delayControl() {
-  return `<div class="auto-help">Auto-solve after <select aria-label="Auto-solve after inactivity" id="solve-delay">${[3, 6, 10, 15, 0].map((s) => `<option value="${s}" ${s === (state.delay ?? 6) ? 'selected' : ''}>${s ? s + ' seconds' : 'Off'}</option>`).join('')}</select></div>`
+  return `<div class="auto-help">Practice help after <select aria-label="Auto-solve after inactivity" id="solve-delay">${[3, 6, 10, 15, 0].map((s) => `<option value="${s}" ${s === (state.delay ?? 6) ? 'selected' : ''}>${s ? s + ' seconds' : 'Off'}</option>`).join('')}</select></div>`
 }
 function armHelp() {
   clearTimeout(helpTimer)
@@ -635,22 +658,10 @@ function armHelp() {
   }, seconds * 1000)
 }
 main.addEventListener('change', (e) => {
-  if (e.target.matches('.play-position')) {
-    if (run) document.querySelector('#answer').focus()
-    return
-  }
-  if (e.target.id === 'solve-delay') {
-    state.delay = Number(e.target.value)
-    armHelp()
-  } else if (e.target.matches('.play-rate')) {
-    state.playRate = Number(e.target.value)
-    document
-      .querySelectorAll('.play-rate')
-      .forEach((s) => (s.value = e.target.value))
-    main.querySelectorAll('.scene').forEach(setRate)
-  } else return
+  if (e.target.id !== 'solve-delay') return
+  state.delay = Number(e.target.value)
+  if (run) armHelp()
   save()
-  if (run) document.querySelector('#answer').focus()
 })
 observeMotion(main)
 soundIcon()

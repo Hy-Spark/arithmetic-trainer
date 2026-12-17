@@ -21,14 +21,16 @@ const path = require('node:path')
       await page.keyboard.press('Enter')
     }
     const scene = page.locator('.blackboard .scene')
-    const runningAnimation = () =>
-      scene.evaluate((el) =>
-        el
-          .getAnimations({ subtree: true })
-          .some((a) => a.playState === 'running'),
-      )
-    const animationCount = () =>
-      scene.evaluate((el) => el.getAnimations({ subtree: true }).length)
+    const timeline = () =>
+      scene.evaluate((el) => {
+        const box = el.closest('.motion')
+        const t = timelines.get(box)
+        return {
+          part: Number(box.dataset.part),
+          time: t.animations[0].currentTime,
+          bounds: t.bounds,
+        }
+      })
     const wrongFirst = [
       'learn:add-bridge:0',
       'learn:multiply-round:0',
@@ -48,27 +50,39 @@ const path = require('node:path')
       await page.setViewportSize({ width: i % 2 ? 360 : 1280, height: 810 })
       await click(action)
       assert.equal(await scene.count(), 1, action)
-      assert.ok((await page.locator('.equations li').count()) >= 2)
       const example = page.locator('.blackboard h2')
       const original = await example.innerText()
+      const note = page.locator('.instruction')
+      assert.equal(await note.count(), 1)
+      const first = await timeline()
+      assert.equal(first.part, 0)
+      assert.ok(first.bounds.length > 1)
+      assert.equal(await page.locator('[data-go=guide]').count(), 0)
       if (action === 'learn:add-bridge:1') {
         assert.equal(original, '68 + 39')
-        const written = await page.locator('.equations').textContent()
-        assert.ok(written.includes('8 + 9 = 17'))
-        assert.match(written, /6 \+ 3 \+ 1 = 10/)
+        assert.match(await note.innerText(), /8 \+ 9 = 17/)
+        assert.doesNotMatch(await note.innerText(), /6 \+ 3 \+ 1/)
+        await page.keyboard.press('ArrowRight')
+        assert.match(await note.innerText(), /6 \+ 3 \+ 1 = 10/)
       }
-      const prior = await scene.innerHTML()
-      assert.ok(await runningAnimation(), action)
-      const previousScene = await scene.elementHandle()
-      await click('replay')
-      assert.equal(await previousScene.evaluate((el) => el.isConnected), false)
-      await previousScene.dispose()
-      assert.equal(await scene.innerHTML(), prior)
-      assert.ok(await runningAnimation(), action)
       await click('another')
       assert.notEqual(await example.innerText(), original)
-      assert.notEqual(await scene.innerHTML(), prior)
-      assert.ok(await runningAnimation(), action)
+      const expectedSteps = await page.evaluate(() =>
+        study.level.steps(study.sample),
+      )
+      for (const [part, s] of expectedSteps.entries()) {
+        if (part) await click('next-step')
+        assert.ok((await note.innerText()).includes(s.explanation), action)
+        const t = await timeline()
+        assert.equal(t.part, part)
+        assert.ok(
+          t.time >= (t.bounds[part - 1] ?? 0) - 1 &&
+            t.time <= t.bounds[part] + 1,
+          action,
+        )
+      }
+      await click('replay')
+      assert.equal((await timeline()).part, expectedSteps.length - 1)
       await click('guide')
       assert.equal(await page.locator('.motion').count(), 0)
       assert.equal(await page.locator('.equations li').count(), 0)
@@ -81,14 +95,45 @@ const path = require('node:path')
           await page.locator('#step-feedback').innerText(),
           /Try again/,
         )
-        await click('reveal')
-        assert.ok(await page.locator('#step-feedback li').count())
       }
       for (const [part, answer] of expected.entries()) {
+        await click('reveal')
+        const guided = await page.evaluate(() => {
+          const box = document.querySelector('#step-feedback .motion')
+          const t = timelines.get(box)
+          const i = study.part
+          return {
+            part: Number(box.dataset.part),
+            text: box.innerText,
+            expected: study.level.steps(study.guided)[i].explanation,
+            times: t.animations.map((a) => a.currentTime),
+            start: t.bounds[i - 1] ?? 0,
+            end: t.bounds[i],
+          }
+        })
+        assert.equal(guided.part, part)
+        assert.ok(guided.text.includes(guided.expected))
+        assert.ok(
+          guided.times.length &&
+            guided.times.every(
+              (t) => t >= guided.start - 1 && t <= guided.end + 1,
+            ),
+        )
+        assert.equal(await page.locator('[data-go=next-step]').count(), 0)
+        assert.ok(
+          await page
+            .locator('#step-answer')
+            .evaluate((el) => el === document.activeElement),
+        )
+        if (i === 0 && part === 0) {
+          await click('advance')
+          assert.equal(await page.evaluate(() => study.part), 1)
+          continue
+        }
         await enter(answer)
         assert.equal(
           await page.locator('#step-feedback .scene').count(),
-          part === expected.length - 1 ? 1 : 0,
+          0,
           action,
         )
         await page.keyboard.press('Enter')
@@ -150,12 +195,17 @@ const path = require('node:path')
     for (const action of wrongFirst) {
       await click('methods')
       await click(action)
-      assert.equal(await animationCount(), 0, action)
-      assert.equal(await page.locator('.replay').innerText(), 'Play animation')
-      await click('replay')
-      assert.ok(await runningAnimation(), action)
+      assert.equal((await timeline()).part, 0)
+      assert.equal(await page.getByText('Play animation').count(), 0)
+      await page.waitForFunction(
+        () =>
+          timelines.get(document.querySelector('.motion')).animations[0]
+            .currentTime > 70,
+      )
+      await click('next-step')
+      assert.equal((await timeline()).part, 1)
       await click('another')
-      assert.equal(await animationCount(), 0, action)
+      assert.equal((await timeline()).part, 0)
     }
     await click('methods')
     assert.equal(

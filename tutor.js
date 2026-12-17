@@ -83,11 +83,9 @@ function lessonFrame(body) {
 function renderLesson() {
   const { level, sample, stage, guided, checks, part } = study
   if (stage === 0) {
-    const scene = visual(sample, level)
-    const steps = workedSteps(level.steps(sample))
-    const intro = Teaching.intro(sample, level)
-    lessonFrame(`<h1>${level.title}</h1><div class="worked-example"><div class="teaching-copy"><h3>What to look for</h3><p>${intro.notice}</p><p>${intro.rule}</p>${steps}
-      <div class="actions">${button('guide', 'Try it with guidance ' + arrow, 'primary')}${levelResult(study.id, study.index) ? button('apply', 'Retry check', 'link') : ''}</div></div>
+    const scene = visual(sample, level, { mode: 'example' })
+    lessonFrame(`<h1>${level.title}</h1><div class="worked-example"><div class="teaching-copy"><h3 class="step-question">${level.steps(sample)[0].prompt}</h3><p class="method-purpose">${level.why}</p>
+      <div class="actions">${levelResult(study.id, study.index) ? button('apply', 'Retry check', 'link') : ''}</div></div>
       <div class="blackboard"><div class="row"><h2>${expression(sample)}</h2>${button('another', 'New example', 'link')}</div>
       ${scene}</div></div>`)
     return
@@ -114,12 +112,12 @@ function renderLesson() {
     const correct = answer === step.answer
     if (guiding && !correct) {
       study.assisted = true
-      main.querySelector('#step-feedback').textContent = Lessons.correction(
-        p,
-        level,
-        part,
-        answer,
-      )
+      const feedback = main.querySelector('#step-feedback')
+      const correction =
+        feedback.querySelector('.correction') || document.createElement('p')
+      correction.className = 'correction'
+      feedback.prepend(correction)
+      correction.textContent = Lessons.correction(p, level, part, answer)
       input.select()
       return
     }
@@ -148,17 +146,20 @@ function renderLesson() {
     main.querySelector('#step-feedback').innerHTML =
       `<b class="${correct ? 'right' : 'retry'}">${outcome}</b>
       ${!guiding && correct ? `<h2>${expression(p)} = ${p.answer}</h2>` : ''}
-      ${(!guiding && !correct) || (guiding && last) ? visual(p, level) : ''}${feedback}${button('advance', next + ' ' + arrow, 'primary')}${guiding && last ? button('guide-again', 'Try another with guidance', 'link') : ''}`
+      ${!guiding && !correct ? visual(p, level) : ''}${feedback}${button('advance', next + ' ' + arrow, 'primary')}${guiding && last ? button('guide-again', 'Try another with guidance', 'link') : ''}`
     main.querySelector('[data-go="advance"]').focus()
   }
 }
 function revealStep() {
-  const step = study.level.steps(study.guided)[study.part]
+  const { guided, level, part } = study
   study.assisted = true
-  main.querySelector('#step-feedback').innerHTML = workedSteps(
-    [step],
-    study.part,
-  )
+  main.querySelector('#step-feedback').innerHTML = visual(guided, level, {
+    mode: 'guided',
+    part,
+  })
+  main.querySelector('.method-reminder')?.remove()
+  main.querySelector('.tutor > .equations')?.remove()
+  main.querySelector('[data-go=reveal]')?.remove()
   main.querySelector('#step-answer').focus()
 }
 function advanceLesson() {

@@ -383,7 +383,6 @@
   border-radius: 12px;
   color: var(--ink);
 }
-.play-tools,
 .auto-help {
   display: flex;
   flex-wrap: wrap;
@@ -393,10 +392,6 @@
   color: var(--muted);
   font-size: 14px;
 }
-.play-tools {
-  margin: 6px 0;
-}
-.play-tools select,
 .auto-help select {
   color: var(--purple);
   font: inherit;
@@ -407,12 +402,7 @@
   background: white;
   cursor: pointer;
 }
-.motion .play-tools button,
-#help .play-tools button {
-  margin: 0;
-  font-size: 14px;
-  padding: 6px 0;
-}
+
 .auto-help {
   margin: 14px auto;
 }
@@ -428,12 +418,7 @@
   padding: 2px 9px;
   animation: appear-step 0.5s ease-out 0.35s both;
 }
-.arena:has(.auto-help) {
-  margin-top: clamp(18px, 5vh, 64px);
-}
-.arena:has(.auto-help) .sum {
-  margin: 18px 0;
-}
+
 .arena .motion {
   max-width: 450px;
 }
@@ -441,11 +426,7 @@
 .arena .qd-svg {
   max-height: 230px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .motion:has(.scene:not(.play-once)) button[data-go='pause'] {
-    display: none;
-  }
-}
+
 @media (min-width: 850px) {
   .lesson-wrap:has(.worked-example) {
     max-width: 980px;
