@@ -2,6 +2,12 @@
 
 Use the shortest reliable route you see. If you already know a fact, recall it. The methods below give you something to do when recall stalls. Each skill has two lessons. Start with the first or jump to the variation that causes trouble.
 
+## Where to start
+
+If your tables are solid, start with **Divide in chunks** and **Multiply tens and ones**. In the standard ranges, Quickstudy assigns 792 of 1,089 division problems to chunks and 497 of 1,089 products to splitting tens and ones. Each operation has just 121 table problems. These counts come from enumerating the app's generator. Several approaches can work on a given problem, and the app assigns each to just one skill.
+
+If you often lose track at a boundary, try **Add across a ten** and **Subtract across a ten or hundred**. Notice the direction of the adjustment. Adding 29 as 30 puts you one too high. Subtracting 29 as 30 puts you one too low.
+
 ## Which method fits?
 
 | Skill | What to notice | A useful route |
