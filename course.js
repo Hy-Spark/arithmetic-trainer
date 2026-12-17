@@ -1,14 +1,7 @@
-// This order is a recommendation. Any lesson or practice set can earn credit.
 ;(() => {
   const chapters = [
-    [
-      'Foundations',
-      ['add-facts', 'subtract-facts', 'multiply-facts', 'divide-facts'],
-    ],
-    [
-      'Addition & subtraction',
-      ['add-place', 'add-bridge', 'subtract-place', 'subtract-bridge'],
-    ],
+    ['Addition', ['add-bridge','add-place']],
+    ['Subtraction',['subtract-facts','subtract-place','subtract-bridge']],
     ['Multiplication', ['multiply-place', 'multiply-round', 'multiply-by-ten']],
     ['Division', ['divide-by-five-ten', 'divide-chunks']],
   ]
@@ -34,53 +27,30 @@
     }
   }
   function build(state, evidence = globalThis.Evidence) {
-    const skills = []
-    const stages = chapters.map(([name, ids], i) => {
-      const rows = ids.map((id) => {
-        const f = MathKit.families.find((f) => f.id === id)
-        const levels = Lessons.levels[id].map((lesson, n) => {
-          const prior = state.lessons?.[levelKey(id, n)]
-          return {
-            title: lesson.title,
-            action: 'learn:' + id + ':' + n,
-            passed: (prior?.best ?? prior?.score) === 3,
-            tried: !!prior,
-          }
+
+    const lessons = []
+    const stages=chapters.map(([name,ids])=>{
+      const rows=[]
+      for(const id of ids) {
+        const skill=MathKit.families.find(f=>f.id===id)
+        Lessons.levels[id].forEach((level,n)=>{
+          const prior=state.lessons?.[levelKey(id,n)]
+          const [a,b]=level.example
+          const row={id,index:n,number:lessons.length+1,chapter:name,level,
+            example:[a,skill.op,b].join(' '),action:'learn:'+id+':'+n,
+            passed:(prior?.best??prior?.score)===3,tried:!!prior}
+          rows.push(row)
+          lessons.push(row)
         })
-        const practice = evidence.forSkill(state, id)
-        const missing = levels.find((l) => !l.passed)
-        const complete = !missing && practice.practiced
-        const started =
-          levels.some((l) => l.tried) ||
-          practice.practiced ||
-          !!state.reviews[id]
-        const skill = {
-          ...f,
-          ...practice,
-          levels,
-          chapter: name,
-          stage: i + 1,
-          number: skills.length + 1,
-          complete,
-          started,
-          passed: levels.filter((l) => l.passed).length,
-          action: missing?.action ?? 'practice:' + id,
-          task:
-            missing?.title ??
-            (levels.length ? 'Focused practice' : 'Direct recall'),
-        }
-        skills.push(skill)
-        return skill
-      })
-      return { name, rows, count: rows.filter((s) => s.complete).length }
+      }
+      return {name,rows,count:rows.filter(row=>row.passed).length}
     })
-    return {
-      skills,
-      stages,
-      next: skills.find((s) => !s.complete),
-      count: skills.filter((s) => s.complete).length,
-      retained: skills.filter((s) => s.complete && s.retained).length,
-    }
+    const skills=chapters.flatMap(([,ids])=>ids).map(id=>({
+      id,...evidence.forSkill(state,id),
+      complete:lessons.filter(l=>l.id===id).every(l=>l.passed)
+    }))
+    return {lessons,skills,stages,next:lessons.find(l=>!l.passed),
+      count:lessons.filter(l=>l.passed).length,retained:skills.filter(f=>f.complete&&f.retained).length}
   }
-  globalThis.Course = { build, levelKey, record }
+  globalThis.Course={build,levelKey,record}
 })()
