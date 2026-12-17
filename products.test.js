@@ -32,13 +32,13 @@ function value(expression) {
 const chains = (text) => text.match(/\d+(?: [−+×÷] \d+)*(?: = \d+(?: [−+×÷] \d+)*)+/g) ?? [];
 const numbers = (text) => (text.match(/\d+/g) ?? []).map(Number);
 
-test("every multiplication and division family has two lesson levels with in-family examples", () => {
+test("larger products and quotients have guided levels and table facts have none", () => {
   assert.deepEqual(Object.keys(lessons), productFamilies.map(({ id }) => id));
-  for (const { id } of productFamilies) {
+  for (const { id, fact } of productFamilies) {
     const levels = lessons[id];
-    assert.equal(levels.length, 2, id);
-    assert.notEqual(levels[0].title, levels[1].title, id);
-    assert.notDeepEqual(levels[0].example, levels[1].example, id);
+    assert.equal(levels.length, fact ? 0 : id === "multiply-place" ? 3 : 2, id);
+    assert.equal(new Set(levels.map(({ title }) => title)).size, levels.length, id);
+    assert.equal(new Set(levels.map(({ example }) => example.join(","))).size, levels.length, id);
     for (const level of levels) {
       const context = `${id}: ${level.title}`;
       assert.ok(level.title.length > 0 && level.title.length <= 40, context);
@@ -99,22 +99,21 @@ test("every accepted problem gets two to four correct steps ending in the full a
   }
 });
 
-test("levels within a family are disjoint so the second level contrasts or extends the first", () => {
+test("each problem is covered by at most one guided level within a family", () => {
   for (const { id } of productFamilies) {
-    const [first, second] = lessons[id];
-    const overlap = problems(id).filter((problem) => first.accepts(problem) && second.accepts(problem));
-    assert.deepEqual(overlap.map(key), [], id);
+    for (const problem of problems(id)) {
+      assert.ok(lessons[id].filter((level) => level.accepts(problem)).length <= 1, `${id}: ${key(problem)}`);
+    }
   }
 });
 
-test("levels leave out only one-step anchor problems and leftovers that look like the answer", () => {
-  const anchors = new Set([2, 5, 10]);
+test("levels leave out table facts, one-step place-value problems and leftovers that look like the answer", () => {
   const leftOut = {
-    "multiply-facts": ({ a, b }) => anchors.has(a) || anchors.has(b) || (a === 3 && b === 3),
+    "multiply-facts": () => true,
     "multiply-by-ten": ({ a }) => a === 10,
     "multiply-round": () => false,
     "multiply-place": ({ b }) => b === 100,
-    "divide-facts": ({ b, answer }) => anchors.has(b) || anchors.has(answer),
+    "divide-facts": () => true,
     "divide-by-five-ten": ({ b }) => b === 10,
     "divide-chunks": ({ a, b, answer }) => a - (answer - answer % 10) * b === answer,
   };
@@ -140,14 +139,6 @@ test("levels reject problems from other families", () => {
 
 test("guided steps follow each method on representative problems", () => {
   const cases = [
-    ["multiply-facts", 0, [8, 7], [14, 28, 56]],
-    ["multiply-facts", 0, [4, 9], [18, 36]],
-    ["multiply-facts", 0, [8, 4], [16, 32]],
-    ["multiply-facts", 1, [6, 7], [35, 42]],
-    ["multiply-facts", 1, [7, 7], [35, 14, 49]],
-    ["multiply-facts", 1, [9, 6], [60, 54]],
-    ["multiply-facts", 1, [7, 12], [70, 14, 84]],
-    ["multiply-facts", 1, [3, 11], [30, 33]],
     ["multiply-by-ten", 0, [12, 38], [380, 76, 456]],
     ["multiply-by-ten", 0, [11, 64], [640, 704]],
     ["multiply-by-ten", 1, [9, 47], [470, 423]],
@@ -156,11 +147,8 @@ test("guided steps follow each method on representative problems", () => {
     ["multiply-round", 1, [6, 41], [240, 246]],
     ["multiply-place", 0, [7, 40], [28, 280]],
     ["multiply-place", 1, [7, 46], [280, 42, 322]],
-    ["divide-facts", 0, [56, 8], [28, 14, 7]],
-    ["divide-facts", 0, [36, 4], [18, 9]],
-    ["divide-facts", 1, [42, 7], [35, 1, 6]],
-    ["divide-facts", 1, [56, 7], [70, 2, 8]],
-    ["divide-facts", 1, [27, 9], [45, 2, 3]],
+    ["multiply-place", 2, [2, 47], [80, 14, 94]],
+    ["multiply-place", 2, [2, 68], [120, 16, 136]],
     ["divide-by-five-ten", 0, [185, 5], [370, 37]],
     ["divide-by-five-ten", 1, [240, 5], [24, 48]],
     ["divide-chunks", 0, [280, 7], [4, 40]],
@@ -183,24 +171,6 @@ test("each level's steps carry the method's defining relationship throughout its
     for (const [problem, answers] of answersFor(id, index)) assert.ok(rule(problem, answers), `${id} level ${index + 1}: ${key(problem)} → ${answers}`);
   };
 
-  // Doubling and halving: every step doubles or halves the one before.
-  check("multiply-facts", 0, ({ a, b }, answers) => {
-    const factor = [a, b].includes(4) ? 4 : 8;
-    const other = a === factor ? b : a;
-    return answers.length === Math.log2(factor) && answers.every((answer, index) => answer === 2 * (index === 0 ? other : answers[index - 1]));
-  });
-  check("divide-facts", 0, ({ a, b }, answers) =>
-    answers.length === Math.log2(b) && answers.every((answer, index) => 2 * answer === (index === 0 ? a : answers[index - 1])));
-
-  // Anchors: start from 5 or 10 groups, which is within two groups of the answer.
-  check("multiply-facts", 1, ({ a, b, answer }, [start]) =>
-    [a, b].some((size) => [5, 10].some((anchor) => start === anchor * size && Math.abs(answer - start) <= 2 * size)));
-  check("divide-facts", 1, ({ a, b, answer }, [start, groups]) => {
-    const anchor = start / b;
-    const other = anchor === 5 ? 10 : 5;
-    return [5, 10].includes(anchor) && Math.abs(a - start) < Math.abs(a - other * b) && Math.abs(answer - anchor) === groups && groups <= 2;
-  });
-
   // Ten groups first, then adjust up for 11 and 12 or down for 9.
   check("multiply-by-ten", 0, ({ a, b, answer }, answers) => answers[0] === 10 * b && answer > answers[0] && answers.length === a - 9);
   check("multiply-by-ten", 1, ({ b, answer }, [ten]) => ten === 10 * b && ten - answer === b);
@@ -212,6 +182,8 @@ test("each level's steps carry the method's defining relationship throughout its
   // Place value: tens then ones, and the parts add to the product.
   check("multiply-place", 0, ({ a, b }, [digits, answer]) => digits === a * (b / 10) && answer === 10 * digits);
   check("multiply-place", 1, ({ a, b }, [tens, ones, answer]) => tens === a * (b - b % 10) && ones === a * (b % 10) && tens + ones === answer);
+  check("multiply-place", 2, ({ a, b }, [tens, ones, answer]) =>
+    a === 2 && b > 12 && tens === 2 * (b - b % 10) && ones === 2 * (b % 10) && tens + ones === answer);
 
   // Fives: doubling and dividing by ten in either order.
   check("divide-by-five-ten", 0, ({ a, answer }, [doubled]) => doubled === 2 * a && doubled === 10 * answer);
