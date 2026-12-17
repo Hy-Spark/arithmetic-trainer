@@ -63,8 +63,15 @@ function answer(expression) {
       }
       assert.equal(await page.locator('h1').innerText(), 'Practice complete')
     }
-    const checkLesson = async (missFirst = false) => {
+    const advanceExample = async () => {
+      assert.equal(await page.locator('.blackboard .scene').count(), 1)
+      for (let i = 0; i < 10 && (await button('guide').count()) === 0; i++) {
+        await click('next-step')
+      }
       await click('guide')
+    }
+    const checkLesson = async (missFirst = false) => {
+      await advanceExample()
       const steps = await page.evaluate(() =>
         study.level.steps(study.guided).map((s) => s.answer),
       )
@@ -120,8 +127,31 @@ function answer(expression) {
       'current',
     )
     await expectPhoneFit()
-    await skill('add-facts').locator('[data-go="lesson:add-facts"]').click()
-    await click('practice:add-facts')
+    assert.equal(
+      await skill('add-facts').locator('[data-go^="learn:"]').count(),
+      0,
+    )
+    assert.equal(
+      await skill('add-place').locator('[data-go="learn:add-place:0"]').count(),
+      1,
+    )
+    await skill('subtract-facts').locator('.skill-open').click()
+    assert.equal(await page.locator('#count').innerText(), '1 / 12')
+    await page.keyboard.press('Escape')
+    await pathNav.click()
+    await skill('subtract-facts')
+      .locator('.skill-actions [data-go="practice:subtract-facts"]')
+      .click()
+    assert.equal(await page.locator('#count').innerText(), '1 / 12')
+    await page.keyboard.press('Escape')
+    await pathNav.click()
+    await skill('add-facts').locator('.skill-open').click()
+    assert.equal(await page.locator('#count').innerText(), '1 / 12')
+    await page.keyboard.press('Escape')
+    await pathNav.click()
+    await skill('add-facts')
+      .locator('.skill-actions [data-go="practice:add-facts"]')
+      .click()
     await practice(true)
 
     await click('home')
@@ -145,9 +175,8 @@ function answer(expression) {
       'complete',
     )
     await skill('subtract-facts')
-      .locator('[data-go="lesson:subtract-facts"]')
+      .locator('[data-go="learn:subtract-facts:0"]')
       .click()
-    await click('learn:subtract-facts:0')
     await checkLesson(true)
     await page.reload()
     await expectStep('practice:multiply-facts')
@@ -196,7 +225,13 @@ function answer(expression) {
     // A delayed review earns a second, separate milestone.
     await page.clock.install({ time: new Date(Date.now() + 86400000) })
     await page.reload()
-    await click('review:add-facts')
+    await pathNav.click()
+    await expectPhoneFit()
+    assert.equal(
+      await skill('add-facts').locator('.skill-open').getAttribute('data-go'),
+      'practice:add-facts',
+    )
+    await skill('add-facts').locator('[data-go="review:add-facts"]').click()
     for (let i = 0; i < 12; i++) await solvePractice()
     await pathNav.click()
     assert.match(await skill('add-facts').innerText(), /Review passed/)

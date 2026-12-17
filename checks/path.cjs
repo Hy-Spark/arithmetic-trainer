@@ -23,7 +23,7 @@ function answer(expression) {
     const click = (action) => button(action).click()
     const nextStep = page.locator('.path-hero .primary')
     const pathNav = page.locator('nav [data-go="path"]')
-    const pathLessons = page.locator('.path-lesson')
+    const skill = (id) => page.locator(`.path-skill[data-skill="${id}"]`)
     const scene = page.locator('.blackboard .scene')
 
     const expectStep = async (action) => {
@@ -36,12 +36,6 @@ function answer(expression) {
         ),
       )
     }
-    const runningAnimation = () =>
-      scene.evaluate((el) =>
-        el
-          .getAnimations({ subtree: true })
-          .some((a) => a.playState === 'running'),
-      )
     const enter = async (n) => {
       await page.locator('#step-answer').fill(String(n))
       await page.keyboard.press('Enter')
@@ -51,7 +45,6 @@ function answer(expression) {
       missFirst = false,
     } = {}) => {
       assert.equal(await scene.count(), 1)
-      assert.ok(await runningAnimation())
       assert.ok(
         (await page.locator('.teaching-copy').innerText()).trim().length > 0,
       )
@@ -61,6 +54,10 @@ function answer(expression) {
       }
       await expectPhoneFit()
 
+      for (let s = 0; s < 10 && (await button('guide').count()) === 0; s++) {
+        await click('next-step')
+      }
+      await expectPhoneFit()
       await click('guide')
       const expected = await page.evaluate(() =>
         study.level.steps(study.guided).map((s) => s.answer),
@@ -86,20 +83,56 @@ function answer(expression) {
     await page.goto(pathToFileURL(path.resolve('index.html')).href)
     await expectPhoneFit()
     await expectStep('practice:add-facts')
+    await pathNav.click()
+    await expectPhoneFit()
+    assert.equal(
+      await skill('add-place').locator('.skill-open').getAttribute('data-go'),
+      'practice:add-place',
+    )
+    assert.equal(
+      await skill('add-place')
+        .locator('.skill-actions [data-go="practice:add-place"]')
+        .count(),
+      1,
+    )
+    await skill('add-place').locator('.skill-open').click()
+    assert.equal(await page.locator('#count').innerText(), '1 / 12')
+    await page.keyboard.press('Escape')
+    await pathNav.click()
+    await skill('add-place').locator('[data-go="learn:add-place:0"]').click()
+    assert.equal(await scene.count(), 1)
     await click('methods')
     const methods = page.locator('.method-choice')
     const actions = await methods.evaluateAll((items) =>
       items.map((b) => b.dataset.go),
     )
     assert.equal(actions.length, 21)
-    for (const action of actions) {
+    for (const [i, action] of actions.entries()) {
       await click(action)
       await completeLesson()
+      if (i === 0) {
+        await pathNav.click()
+        assert.equal(
+          await skill('add-bridge')
+            .locator('[data-go="learn:add-bridge:1"]')
+            .count(),
+          1,
+        )
+      }
       await click('methods')
     }
     await click(actions[0])
     await completeLesson({ firstTime: false, missFirst: true })
     await page.reload()
+    await pathNav.click()
+    await expectPhoneFit()
+    assert.match(await skill('add-bridge').innerText(), /2\/2 lessons/)
+    assert.equal(
+      await skill('add-bridge')
+        .locator('[data-go="learn:add-bridge:0"]')
+        .count(),
+      1,
+    )
     await click('methods')
     assert.equal(await methods.filter({ hasText: 'Passed' }).count(), 21)
     assert.deepEqual(pageErrors, [])

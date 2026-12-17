@@ -167,8 +167,12 @@
 }
 .path-skill .skill-open {
   flex: 1;
+  min-width: 0;
   text-align: left;
   justify-content: flex-start;
+}
+.skill-open > span {
+  min-width: 0;
 }
 .skill-open:hover strong {
   text-decoration: underline;
@@ -183,10 +187,25 @@
   font-size: 14px;
   margin-top: 2px;
 }
-.path-skill .primary {
+.skill-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.path-skill .primary,
+.path-skill .outline {
   padding: 10px 15px;
   font-size: 15px;
   gap: 10px;
+  white-space: nowrap;
+}
+.path-skill .skill-learn {
+  padding: 9px 6px;
+  white-space: nowrap;
+}
+.path-skill .skill-learn:hover {
+  text-decoration: underline;
 }
 .path-result {
   border-left: 3px solid var(--purple);
@@ -284,11 +303,18 @@
     flex-basis: 26px;
     font-size: 13px;
   }
+  .skill-actions {
+    gap: 4px;
+  }
   .path-skill .primary,
+  .path-skill .outline,
   .path-skill .link {
     font-size: 13px;
-    padding: 9px 7px;
-    max-width: 80px;
+    padding: 8px 9px;
+    max-width: none;
+  }
+  .path-skill .skill-learn {
+    padding: 8px 6px;
   }
   .path-skill button svg {
     display: none;

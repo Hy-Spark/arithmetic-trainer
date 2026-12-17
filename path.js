@@ -3,7 +3,7 @@ const taskName = (f) => (f.name === f.task ? 'Lesson check' : f.task)
 const skillById = (id) => Course.build(state).skills.find((f) => f.id === id)
 function requirement(f) {
   return f.levels.some((l) => !l.passed)
-    ? 'Watch the example, try each step with help, then solve three on your own.'
+    ? 'Step through the example, try each step with help, then solve three on your own.'
     : `12 problems · Get ${f.levels.length ? '7 of 10 unguided' : '9 of 12'} right without corrections or help. Use at most one hint.`
 }
 function stepLabel(f) {
@@ -69,6 +69,7 @@ function pathRow(f, current) {
       : f.started
         ? 'started'
         : 'available'
+  const learn = f.levels.find((l) => !l.passed) ?? f.levels[0]
   const parts = f.levels.length
     ? [
         `${f.passed}/${f.levels.length} ${f.levels.length === 1 ? 'lesson' : 'lessons'}`,
@@ -77,17 +78,27 @@ function pathRow(f, current) {
   if (f.complete) parts.push(f.retained ? 'Review passed' : 'Complete')
   else parts.push(f.practiced ? 'Practice passed' : '12 problems')
   if (dueNow) parts.push('Review due')
+  const mainAction = dueNow
+    ? button('review:' + f.id, 'Review' + arrow, 'primary')
+    : button(
+        'practice:' + f.id,
+        'Practice' + arrow,
+        current ? 'primary' : 'outline',
+      )
+  const learnAction = learn
+    ? button(learn.action, 'Learn', 'link skill-learn')
+    : ''
   return `<div class="path-skill" data-skill="${f.id}" data-status="${status}">
  <span class="number">${f.complete ? checkmark() : f.number}</span>
- ${button('lesson:' + f.id, `<span><strong>${f.name}</strong><small>${parts.join(' · ')}</small></span>`, 'skill-open')}
- ${button(dueNow ? 'review:' + f.id : f.action, (dueNow ? 'Review' : f.complete ? 'Practice again' : current && f.started ? 'Continue' : f.started ? 'Resume' : 'Start') + arrow, current ? 'primary' : 'link')}
+ ${button('practice:' + f.id, `<span><strong>${f.name}</strong><small>${parts.join(' · ')}</small></span>`, 'skill-open')}
+ <div class="skill-actions">${learnAction}${mainAction}</div>
  </div>`
 }
 function pathPage() {
   const c = Course.build(state)
   page(
     `<div class="path-page"><h1>Learning path</h1>
- <p>Follow the suggested order or select any skill name to revisit its lessons. Replays keep your best result.</p>
+ <p>Select any skill to practice now, or use Learn for its current method. Replays keep your best result.</p>
  ${pathSummary(c)}
  <details class="how"><summary>How to complete a skill</summary><p>Get 3 out of 3 on each lesson check. Pass a focused set with 7 of 10 unguided answers clean. Direct recall skips lessons and needs 9 of 12. A clean answer uses no hint, wrong digit or deletion. Use at most one hint on counted questions. Confirm a skill on a later day with 10 of 12 clean in review.</p></details>
  ${c.stages
