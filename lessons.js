@@ -51,5 +51,20 @@
       .map((step) => step.explanation)
       .join(' ')
   }
-  globalThis.Lessons = { levels, build, match, explain, another }
+  function correction(p, level, part, value) {
+    const { a, b, answer } = p
+    if (p.family === 'add-bridge') {
+      const ones = (a % 10) + (b % 10)
+      if (part === 0 && value === ones % 10)
+        return 'That’s the digit to keep. Enter the full ones total before you carry.'
+      if (part === 1 && value === Math.floor(a / 10) + Math.floor(b / 10))
+        return `Include the 1 ten from ${ones} when you add the tens digits.`
+      if (part === 2 && value === answer - 10)
+        return 'The carried 1 is worth ten. Include it in the tens column.'
+    }
+    if (level.visual === 'shift' && part === 1 && value === a)
+      return `You rounded ${b} up by ${10 - (b % 10)}. Shift ${a} up by that much too.`
+    return 'Try again. ' + level.why
+  }
+  globalThis.Lessons = { levels, build, match, explain, another, correction }
 })()

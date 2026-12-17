@@ -117,8 +117,12 @@ function renderLesson() {
     const correct = answer === step.answer
     if (guiding && !correct) {
       study.assisted = true
-      main.querySelector('#step-feedback').textContent =
-        'Try again. ' + level.why
+      main.querySelector('#step-feedback').textContent = Lessons.correction(
+        p,
+        level,
+        part,
+        answer,
+      )
       input.select()
       return
     }

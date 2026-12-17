@@ -71,3 +71,9 @@ test('practice help uses the lesson route and falls back for one-step problems',
       if (method) assert.ok(text.startsWith(method.steps(p)[0].explanation))
     }
 })
+test('guided feedback distinguishes a kept digit from a missing carry', () => {
+  const { sample, level } = build('add-bridge', 1)
+  assert.match(Lessons.correction(sample, level, 0, 7), /full ones total/)
+  assert.match(Lessons.correction(sample, level, 1, 9), /1 ten from 17/)
+  assert.match(Lessons.correction(sample, level, 2, 97), /worth ten/)
+})

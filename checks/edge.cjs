@@ -137,6 +137,45 @@ const { chromium } = require('playwright-core'),
     await click('practice:multiply-facts')
     for (let n = 0; n < 12; n++) await solve()
     assert.match(await page.locator('.targets').innerText(), /7 × 8/)
+
+    // Reuse the user's sprint expression for the animation and worked example.
+    const carry = {
+      a: 68,
+      b: 39,
+      op: '+',
+      answer: 107,
+      family: 'add-bridge',
+      ms: 2400,
+    }
+    const simple = {
+      a: 9,
+      b: 4,
+      op: '−',
+      answer: 5,
+      family: 'subtract-facts',
+      ms: 800,
+    }
+    await seed([{ ...sprint, items: [carry, simple] }])
+    await click('progress')
+    await click('report:0')
+    assert.equal(await rows.last().locator('button').count(), 0)
+    await rows.first().locator('summary').click()
+    assert.equal(await rows.first().locator('.motion').count(), 1)
+    await click('learn:add-bridge:1:0:0')
+    assert.equal(await page.locator('.blackboard h2').innerText(), '68 + 39')
+    await click('lesson:add-bridge')
+    await click('practice:add-bridge')
+    await page.keyboard.press('?')
+    assert.equal(await page.locator('#help .scene').count(), 1)
+    await click('replay')
+    assert.ok(
+      await page
+        .locator('#answer')
+        .evaluate((el) => document.activeElement === el),
+    )
+    await solve()
+    assert.equal(await page.locator('#help .scene').count(), 0)
+    await page.keyboard.press('Escape')
   } finally {
     await b.close()
   }
