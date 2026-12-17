@@ -192,6 +192,47 @@ const path = require('node:path')
     }
     await page.reload()
     await page.emulateMedia({ reducedMotion: 'reduce' })
+    // Check the actual guided player, including its stop before the next
+    // column and the final highlight when the digits are read together.
+    await page.clock.install()
+    await click('methods')
+    await click('learn:add-bridge:1')
+    await page.evaluate(() => {
+      study.guided = study.sample
+    })
+    await click('next-step')
+    await click('next-step')
+    await click('guide')
+    for (let part = 0; part < 3; part++) {
+      await click('reveal')
+      await page.clock.fastForward(6000)
+      await page.clock.fastForward(100)
+      const stop = await page.evaluate(() => {
+        const box = document.querySelector('#step-feedback .motion')
+        const t = timelines.get(box)
+        const atEnd = t.animations.every(
+          (a) => Math.abs(a.currentTime - t.bounds[study.part]) < 1,
+        )
+        const visible = (el) => {
+          for (let n = el; n !== box; n = n.parentElement)
+            if (+getComputedStyle(n).opacity < 0.5) return false
+          return true
+        }
+        return {
+          atEnd,
+          highlighted: visible(box.querySelector('.qc-result')),
+          explanation: box.querySelector('.instruction').innerText,
+        }
+      })
+      assert.ok(stop.atEnd)
+      assert.equal(stop.highlighted, part === 2)
+      assert.ok(
+        stop.explanation.includes(
+          ['8 + 9 = 17', '6 + 3 + 1 = 10', '68 + 39 = 100 + 7 = 107'][part],
+        ),
+      )
+      await click('advance')
+    }
     for (const action of wrongFirst) {
       await click('methods')
       await click(action)
