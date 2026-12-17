@@ -60,7 +60,7 @@ const worked = () =>
 test('exposes only DivisionMotion and returns markup without scripts, styles, ids or network', () => {
   assert.deepEqual(added, ['DivisionMotion'])
   const html = render({ a: 322, b: 7, op: '÷', answer: 46, family: 'divide-chunks' })
-  assert.match(html, /^<figure class="qd" data-duration="\d+" data-route="chunks">/)
+  assert.match(html, /^<figure class="qd" data-duration="\d+" data-step-ends="[\d,]+" data-route="chunks">/)
   assert.doesNotMatch(html, /<script|<style|<link|\sid=|\son[a-z]+=|https?:|url\(|undefined|NaN/i)
   assert.match(html, /<svg[^>]*aria-hidden="true"[^>]*focusable="false"/)
   assert.match(html, /<figcaption><span class="qd-sr">Find the tens, then the ones: worked division for 322 ÷ 7\.<\/span><ol class="qd-steps">/)
@@ -294,4 +294,40 @@ test('animation avoids ghost merges, digit overlays, and clipping across all rou
       }
     }
   }
+})
+
+// Every timed interval in the markup, in seconds: animation groups, windows, strokes and captions.
+function intervals(html) {
+  const out = []
+  const vars = (n) => Object.fromEntries((n.attrs?.style ?? '').split(';').filter(Boolean).map((kv) => kv.split(':')).map(([k, v]) => [k, parseFloat(v)]))
+  const walk = (n) => {
+    const cls = classes(n)
+    const v = vars(n)
+    if (cls.some((c) => /^qd-(on|off|fade|x|y|sx|dim|draw|tmp)$/.test(c))) out.push([v['--t'], v['--t'] + v['--d']])
+    if (n.tag === 'li') out.push([v['--t'], v['--t'] + 0.4])
+    if (n.tag === 'li' && v['--t2'] !== undefined) out.push([v['--t2'], v['--t2'] + 0.4])
+    for (const c of n.children ?? []) walk(c)
+  }
+  walk(parse(html))
+  return out
+}
+
+test('every division lesson gets one mark per step and no animation runs across a mark', () => {
+  let checked = 0
+  for (const id of ['divide-by-five-ten', 'divide-chunks'])
+    for (const level of ProductLessons[id])
+      for (const p of MathKit.problems(id).filter(level.accepts)) {
+        const html = render(p)
+        const marks = html.match(/data-step-ends="([\d,]+)"/)[1].split(',').map(Number)
+        assert.deepEqual(marks, plan(p).marks)
+        assert.equal(marks.length, level.steps(p).length, `${level.title}: ${MathKit.key(p)}`)
+        assert.deepEqual(marks, [...marks].sort((x, y) => x - y))
+        assert.equal(marks.at(-1), plan(p).duration)
+        const spans = intervals(html)
+        for (const m of marks.slice(0, -1))
+          for (const [s, e] of spans)
+            assert.ok(!(s * 1000 < m - 1 && e * 1000 > m + 1), `${MathKit.key(p)}: ${s}–${e}s crosses ${m}ms`)
+        checked++
+      }
+  assert.ok(checked > 300, checked)
 })

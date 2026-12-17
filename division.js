@@ -68,7 +68,8 @@
     S.put = (layer, html) => S.layers[layer].push(html)
     S.draw = (d, t, dur, cls) => `<path class="${cls} qd-draw" pathLength="1" style="--t:${S.sec(t)};--d:${S.sec(dur)}" d="${d}"/>`
     S.pop = (inner, t, d = 0.4) => S.wrap(inner, [{ k: 'on', t, d }])
-    S.caption = (text, t) => S.captions.push({ text, t })
+    // A caption either opens a lesson step or continues the current one (more: true).
+    S.caption = (text, t, more = false) => S.captions.push({ text, t, more })
     return S
   }
 
@@ -174,7 +175,7 @@
       pill(0, 0, t + 0.25, 'qd-tag')
       note(rows[0].note, 0, t + 0.35)
       t += 1.35
-      S.caption(`${half} ÷ ${b} = ${q10}, so ${half} tens ÷ ${b} = ${q10} tens.`, t)
+      S.caption(`${half} ÷ ${b} = ${q10}, so ${half} tens ÷ ${b} = ${q10} tens.`, t, true)
       badge(rows[1].op, 1, t)
       glow(1, ncol - 1, 0, t + 0.15, t + 0.8)
       glow(1, String(q10).length, 1, t + 0.68, t + 1.4)
@@ -270,7 +271,7 @@
     down(cRest, ones, t + 0.45)
     t += 1.35
 
-    S.caption(`Add the two parts: ${tens} + ${ones} = ${answer}.`, t)
+    S.caption(`Add the two parts: ${tens} + ${ones} = ${answer}.`, t, true)
     const size = 27
     const cw = 0.6 * size
     const tokens = [String(tens), '+', String(ones), '=', String(answer)]
@@ -311,9 +312,14 @@
     const route = routeOf(q)
     const S = stage(speed)
     const { width, height, finish } = route === 'chunks' ? chunkRoute(S, q) : placeRoute(S, q, route)
-    S.captions.push({ text: `${q.a} ÷ ${q.b} = ${q.answer}`, t: finish, final: true })
+    S.captions.push({ text: `${q.a} ÷ ${q.b} = ${q.answer}`, t: finish, final: true, more: true })
     for (let i = 0; i + 1 < S.captions.length; i++) S.captions[i].past = S.captions[i + 1].t
-    return { q, route, S, width, height, total: finish + 0.6, speed }
+    const total = finish + 0.6
+    // Each lesson step ends where the caption opening the next one begins. The tens route sets
+    // the 0 aside and divides in one step, and the bar model divides and adds in its last step.
+    const marks = [...S.captions.slice(1).filter((c) => !c.more).map((c) => c.t), total]
+      .map((v) => Math.round((v / speed) * 1000))
+    return { q, route, S, width, height, total, speed, marks }
   }
 
   function plan(p, options) {
@@ -324,6 +330,7 @@
       route: s.route,
       title: ROUTES[s.route],
       duration: Math.round((s.total / s.speed) * 1000),
+      marks: s.marks,
       steps: s.S.captions.map((c) => c.text),
     }
   }
@@ -341,7 +348,7 @@
       })
       .join('')
     const ms = Math.round((s.total / s.speed) * 1000)
-    return `<figure class="qd" data-duration="${ms}" data-route="${s.route}">` +
+    return `<figure class="qd" data-duration="${ms}" data-step-ends="${s.marks}" data-route="${s.route}">` +
       `<svg class="qd-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="max-width:${Math.round(width * 1.3)}px" aria-hidden="true" focusable="false">` +
       `<g class="qd-bg">${draw('bg')}</g><g class="qd-ink">${draw('ink')}</g><g class="qd-fx">${draw('fx')}</g></svg>` +
       `<figcaption><span class="qd-sr">${ROUTES[s.route]}: worked division for ${q.a} ÷ ${q.b}.</span><ol class="qd-steps">${items}</ol></figcaption></figure>`

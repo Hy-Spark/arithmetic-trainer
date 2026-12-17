@@ -5,6 +5,8 @@ const before = new Set(Object.keys(globalThis))
 require('./columns.js')
 const added = Object.keys(globalThis).filter((k) => !before.has(k))
 require('./math.js')
+require('./sums.js')
+require('./products.js')
 const { render, plan, supports } = Columns
 
 // Minimal parser for the markup render() emits: elements, attributes and text.
@@ -65,7 +67,7 @@ function* generatorProblems() {
 test('exposes only Columns and returns markup without scripts, styles, ids or network', () => {
   assert.deepEqual(added, ['Columns'])
   const html = render({ a: 68, b: 39, op: '+', answer: 107, family: 'add-bridge' })
-  assert.match(html, /^<figure class="qc" data-duration="\d+" data-family="add-bridge">/)
+  assert.match(html, /^<figure class="qc" data-duration="\d+" data-step-ends="[\d,]+" data-family="add-bridge">/)
   assert.doesNotMatch(html, /<script|<style|<link|\sid=|\son[a-z]+=|https?:|url\(/i)
   assert.match(html, /<svg[^>]*aria-hidden="true"/)
   parse(html)
@@ -277,4 +279,55 @@ test('stylesheet is scoped and reduced motion shows the finished working', () =>
   for (const group of selectors) for (const s of group.split(',')) assert.match(s.trim(), /^\.qc\b/, s)
   assert.ok([...css.matchAll(/@keyframes (\S+)/g)].every((m) => m[1].startsWith('qc-')))
   assert.match(css, /prefers-reduced-motion: reduce\)\s*\{[^}]*animation: none !important;[^}]*\}\s*\.qc:not\(\.play-once\) \.qc-tmp \{\s*display: none;/)
+})
+
+// Every timed interval in the markup, in seconds: animation groups, strikes, captions and parts.
+function intervals(html) {
+  const out = []
+  const vars = (n) => Object.fromEntries((n.attrs?.style ?? '').split(';').filter(Boolean).map((kv) => kv.split(':')).map(([k, v]) => [k, parseFloat(v)]))
+  const walk = (n) => {
+    const cls = classes(n)
+    const v = vars(n)
+    if (cls.some((c) => /^qc-(on|off|fade|x|y|grow|strike)$/.test(c))) out.push([v['--t'], v['--t'] + v['--d']])
+    if (n.tag === 'li') out.push([v['--t'], v['--t'] + 0.4])
+    if (n.tag === 'li' && v['--t2'] !== undefined) out.push([v['--t2'], v['--t2'] + 0.4])
+    if (cls.includes('qc-part')) out.push([v['--t'], v['--t'] + 0.35])
+    for (const c of n.children ?? []) walk(c)
+  }
+  walk(parse(html))
+  return out
+}
+
+test('every column lesson gets one mark per step and no animation runs across a mark', () => {
+  const lessons = { ...SumLessons, ...ProductLessons }
+  let checked = 0
+  for (const [id, levels] of Object.entries(lessons))
+    for (const level of levels) {
+      if (level.visual !== 'columns' && !(id === 'multiply-place' && level.title === 'Multiply from the ones')) continue
+      for (const p of MathKit.problems(id).filter(level.accepts)) {
+        const html = render(p)
+        const marks = html.match(/data-step-ends="([\d,]+)"/)[1].split(',').map(Number)
+        assert.deepEqual(marks, plan(p).marks)
+        assert.equal(marks.length, level.steps(p).length, `${level.title}: ${MathKit.key(p)}`)
+        assert.deepEqual(marks, [...marks].sort((x, y) => x - y))
+        assert.equal(marks.at(-1), plan(p).duration)
+        const spans = intervals(html)
+        assert.ok(Math.max(...spans.map(([, e]) => e)) * 1000 <= marks.at(-1))
+        for (const m of marks.slice(0, -1))
+          for (const [s, e] of spans)
+            assert.ok(!(s * 1000 < m - 1 && e * 1000 > m + 1), `${MathKit.key(p)}: ${s}–${e}s crosses ${m}ms`)
+        checked++
+      }
+    }
+  assert.ok(checked > 1000, checked)
+})
+
+test('a leading place that works out to 0 shows a muted 0 for its step and leaves no leading zero', () => {
+  const html = render({ a: 12, b: 10, op: '−', answer: 2, family: 'subtract-place' })
+  assert.equal(answerRow(html), '2')
+  const ghost = html.match(/<g class="qc-tmp"><g class="qc-on" style="--t:([\d.]+)s[^"]*"><g class="qc-off" style="--t:([\d.]+)s[^"]*"><text[^>]*class="qc-ans qc-ghost">0<\/text>/)
+  assert.ok(ghost, 'muted 0 in the tens cell')
+  const [, tens, finish] = plan({ a: 12, b: 10, op: '−' }).marks
+  assert.ok(+ghost[1] * 1000 < tens && +ghost[2] * 1000 >= tens - 1 && +ghost[2] * 1000 < finish)
+  assert.equal(render({ a: 86, b: 42, op: '−' }).includes('qc-ghost'), false)
 })

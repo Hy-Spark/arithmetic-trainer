@@ -42,6 +42,10 @@
   fill: var(--qc-purple);
   font-weight: 650;
 }
+.qc .qc-ghost {
+  fill: var(--qc-muted);
+  font-weight: 500;
+}
 .qc .qc-rule {
   stroke: var(--qc-ink);
   stroke-width: 2.5;

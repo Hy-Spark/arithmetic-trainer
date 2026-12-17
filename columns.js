@@ -137,6 +137,11 @@
       record.answer.push({ col, digit })
       put('ink', () => wrap(text(X(col), ansY(), digit, BIG, 'qc-ans'), [{ k: 'on', t: t0, d: T.pop }]))
     }
+    // A leading place that works out to 0 shows a muted 0 for its step. It clears as the answer
+    // is read, because a leading zero isn't written.
+    function ghost(col, t0) {
+      put('ink', () => wrap(text(X(col), ansY(), 0, BIG, 'qc-ans qc-ghost'), [{ k: 'on', t: t0, d: T.pop }, { k: 'off', t: finish, d: 0.3 }], 'qc-tmp'))
+    }
     function note(e, t0) {
       record.notes[e.col].push({ level: e.level, text: e.text })
       put('ink', () => wrap(text(e.x(), e.y(), e.text, SMALL, 'qc-new'), [{ k: 'on', t: t0, d: T.pop }]))
@@ -174,6 +179,7 @@
       })
     }
     const caption = (col, parts) => captions.push({ col, parts })
+    const starts = [] // when each column's working begins
 
     put('ink', () => {
       const cx = PAD + W * 0.55
@@ -192,6 +198,7 @@
       const last = Math.max(A.length, B.length) - 1
       let carry = null
       for (let c = 0; c <= last; c++) {
+        starts.push(t)
         const terms = []
         const sources = []
         if (multiply) {
@@ -255,6 +262,7 @@
         const bottom = B[c]
         const leading = c >= R.length
         if (leading && bottom === undefined) continue // nothing left in this place
+        starts.push(t)
         const parts = []
         const ts = t + T.spot
         let tt = ts // operands of the subtraction itself are spotlit from here
@@ -311,6 +319,7 @@
         const diff = cur[c] - (bottom ?? 0)
         const tEnd = tm + T.pop + T.hold
         if (!leading) pop(c, diff, tm), pill(c, c, tm - 0.05, tEnd - 0.3)
+        else if (bottom !== undefined && diff === 0) ghost(c, tm)
         late.forEach(([e, t0]) => spot(e, t0, tEnd - 0.3))
         parts.push({
           t: parts.length ? tt : t,
@@ -325,6 +334,9 @@
     const finish = t
     cellRect(0, R.length - 1, 'qc-result', [{ k: 'fade', t: finish, d: 0.45 }])
     const total = finish + T.end
+    // One step per column, ending as the next column begins once its focus has faded, then
+    // a last step that reads the digits together. No animation runs across a mark.
+    const marks = [...starts.slice(1), finish, total].map((v) => Math.round((v / speed) * 1000))
 
     // The tens digit of a column total is written in the next answer cell, so the whole total
     // reads at once. It then steps right into the empty gap between the two columns, rises up
@@ -372,7 +384,7 @@
     captions.push({ final: true, parts: [{ text: `${a} ${op} ${b} = ${answer}`, t: finish }] })
     for (let i = 0; i + 1 < captions.length; i++) captions[i].past = captions[i + 1].parts[0].t
 
-    return { q, total, ncol, lay, width, layers, captions, record, sec, ansY }
+    return { q, total, ncol, lay, width, layers, captions, record, sec, ansY, marks }
   }
 
   function plan(p, options) {
@@ -384,6 +396,7 @@
       columns: s.ncol,
       levels: s.lay.L,
       duration: Math.round((s.total / speed) * 1000),
+      marks: s.marks,
       answerDigits: s.record.answer.slice().sort((x, y) => y.col - x.col).map((d) => d.digit).join(''),
       carries: s.record.carries,
       notes: s.record.notes,
@@ -410,7 +423,7 @@
       })
       .join('')
     const ms = Math.round((s.total / (options?.speed ?? 1)) * 1000)
-    return `<figure class="qc" data-duration="${ms}"${family ? ` data-family="${esc(family)}"` : ''}>` +
+    return `<figure class="qc" data-duration="${ms}" data-step-ends="${s.marks}"${family ? ` data-family="${esc(family)}"` : ''}>` +
       `<svg class="qc-svg" viewBox="0 0 ${s.width} ${n2(height)}" width="${s.width}" height="${n2(height)}" style="max-width:${Math.round(s.width * 1.3)}px" aria-hidden="true" focusable="false">` +
       `<g class="qc-bg">${draw('bg')}</g><g class="qc-ink">${draw('ink')}</g><g class="qc-fx">${draw('fx')}</g></svg>` +
       `<figcaption><span class="qc-sr">Column working for ${a} ${op} ${b}.</span><ol class="qc-steps">${items}</ol></figcaption></figure>`
