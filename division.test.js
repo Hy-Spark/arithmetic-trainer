@@ -211,4 +211,87 @@ test('stylesheet is scoped, only transient copies start hidden, and reduced moti
   assert.deepEqual(hidden, ['.qd .qd-tmp'])
   assert.match(css, /\.qd \.qd-tmp \{\s*opacity: 0;\s*animation: qd-window var\(--d\) linear var\(--t\);\s*\}/)
   assert.match(css, /prefers-reduced-motion: reduce\)\s*\{[^}]*animation: none !important;/)
+  assert.doesNotMatch(css, /qd-ghost|qd-bow|qd-grow/)
+})
+
+test('animation avoids ghost merges, digit overlays, and clipping across all routes and speeds', () => {
+  const parseStyle = (s) => Object.fromEntries(
+    (s || '').split(';').filter((p) => p.includes(':')).map((p) => {
+      const i = p.indexOf(':')
+      return [p.slice(0, i).trim(), p.slice(i + 1).trim()]
+    }),
+  )
+  const visibleBoxesAt = (node, tSec, acc = { x: 0, y: 0, op: 1, s: 1 }) => {
+    const cls = classes(node)
+    const st = parseStyle(node.attrs?.style)
+    const t0 = parseFloat(st['--t'] || 0)
+    const d = parseFloat(st['--d'] || 0.4)
+    const u = d > 0 ? Math.max(0, Math.min(1, (tSec - t0) / d)) : tSec >= t0 ? 1 : 0
+    let { x, y, op, s } = acc
+    if (cls.includes('qd-tmp') && (tSec < t0 || tSec > t0 + d)) op = 0
+    if (cls.includes('qd-on')) {
+      const s0 = parseFloat(st['--s0'] || 0.55)
+      if (u === 0) { op = 0; s *= s0 }
+      else if (u < 1) { op *= u; s *= s0 + (1 - s0) * u }
+    }
+    if (cls.includes('qd-off') && u > 0) {
+      const s1 = parseFloat(st['--s1'] || 0.6)
+      op *= 1 - u
+      s *= 1 + (s1 - 1) * u
+    }
+    if (cls.includes('qd-fade')) op *= u
+    if (cls.includes('qd-dim')) op *= 1 - 0.55 * u
+    if (cls.includes('qd-x')) x += parseFloat(st['--dx'] || 0) * (1 - u)
+    if (cls.includes('qd-y')) y += parseFloat(st['--dy'] || 0) * (1 - u)
+    const out = []
+    if (node.tag === 'text' && op > 0.02) {
+      const str = content(node)
+      const fs = parseFloat(node.attrs['font-size'])
+      const w = str.length * 0.58 * fs * s
+      const h = 0.72 * fs * s
+      const cx = parseFloat(node.attrs.x) + x
+      const baseY = parseFloat(node.attrs.y) + y
+      const anchor = cls.includes('qd-note') ? 'start' : cls.includes('qd-op-small') ? 'end' : 'middle'
+      const x1 = anchor === 'start' ? cx : anchor === 'end' ? cx - w : cx - w / 2
+      out.push({ str, x1, x2: x1 + w, y1: baseY - h, y2: baseY })
+    }
+    for (const c of node.children ?? []) if (c.tag) out.push(...visibleBoxesAt(c, tSec, { x, y, op, s }))
+    return out
+  }
+
+  const samples = [
+    { a: 370, b: 10, op: '÷' },
+    { a: 1000, b: 10, op: '÷' },
+    { a: 185, b: 5, op: '÷' },
+    { a: 495, b: 5, op: '÷' },
+    { a: 240, b: 5, op: '÷' },
+    { a: 500, b: 5, op: '÷' },
+    { a: 280, b: 7, op: '÷' },
+    { a: 700, b: 7, op: '÷' },
+    { a: 322, b: 7, op: '÷' },
+    { a: 1188, b: 12, op: '÷' },
+    { a: 26, b: 2, op: '÷' },
+  ]
+  for (const speed of [1, 0.65]) {
+    for (const q of samples) {
+      const html = render(q, { speed })
+      assert.doesNotMatch(html, /qd-ghost|qd-bow|qd-grow/, MathKit.key(q))
+      assert.match(html, /qd-glow/, MathKit.key(q))
+      const svg = parse(html).children[0].children[0]
+      const [, , vw, vh] = svg.attrs.viewBox.split(' ').map(Number)
+      const totalSec = plan(q, { speed }).duration / 1000
+      for (let t = 0; t <= totalSec; t += 0.05) {
+        const boxes = visibleBoxesAt(svg, t)
+        for (let i = 0; i < boxes.length; i++) {
+          const a = boxes[i]
+          assert.ok(a.x1 >= -1 && a.x2 <= vw + 1 && a.y1 >= -1 && a.y2 <= vh + 1, `${MathKit.key(q)} clipped at t=${t}`)
+          for (let j = i + 1; j < boxes.length; j++) {
+            const b = boxes[j]
+            const overlaps = a.x1 < b.x2 - 0.5 && a.x2 > b.x1 + 0.5 && a.y1 < b.y2 - 0.5 && a.y2 > b.y1 + 0.5
+            assert.ok(!overlaps, `${MathKit.key(q)} (${speed}x) overlapped "${a.str}" and "${b.str}" at t=${t.toFixed(2)}`)
+          }
+        }
+      }
+    }
+  }
 })

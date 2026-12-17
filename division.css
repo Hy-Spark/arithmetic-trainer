@@ -33,14 +33,10 @@
   font-weight: 500;
 }
 .qd .qd-new,
-.qd .qd-ghost,
 .qd .qd-block-label,
 .qd .qd-op-small {
   fill: var(--qd-purple);
   font-weight: 650;
-}
-.qd .qd-ghost {
-  fill-opacity: 0.5;
 }
 .qd .qd-op-small {
   text-anchor: end;
@@ -76,7 +72,14 @@
   stroke-linecap: round;
 }
 .qd .qd-glow {
-  fill: rgba(84, 67, 219, 0.13);
+  fill: rgba(84, 67, 219, 0.16);
+  stroke: rgba(84, 67, 219, 0.36);
+  stroke-width: 1.5;
+}
+.qd .qd-ring {
+  fill: none;
+  stroke: var(--qd-purple);
+  stroke-width: 2;
 }
 .qd .qd-pill,
 .qd .qd-tag {
@@ -145,15 +148,9 @@
 .qd .qd-y {
   animation: qd-y var(--d) var(--e) var(--t) both;
 }
-.qd .qd-grow {
-  animation: qd-grow var(--d) var(--e) var(--t) both;
-}
 .qd .qd-sx {
   transform-origin: 0 50%;
   animation: qd-sx var(--d) var(--e) var(--t) both;
-}
-.qd .qd-bow {
-  animation: qd-bow var(--d) linear var(--t) both;
 }
 .qd .qd-dim {
   opacity: 0.45;
@@ -192,27 +189,9 @@
     transform: translateY(var(--dy));
   }
 }
-@keyframes qd-grow {
-  from {
-    transform: scale(var(--s));
-  }
-}
 @keyframes qd-sx {
   from {
     transform: scaleX(var(--s));
-  }
-}
-@keyframes qd-bow {
-  0% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0.33, 0.6, 0.55, 1);
-  }
-  50% {
-    transform: translateX(var(--b));
-    animation-timing-function: cubic-bezier(0.45, 0, 0.67, 0.4);
-  }
-  100% {
-    transform: none;
   }
 }
 @keyframes qd-dim {

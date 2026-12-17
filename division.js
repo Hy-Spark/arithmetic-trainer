@@ -14,12 +14,10 @@
     fade: { e: 'ease-out' },
     x: { dx: 0, e: 'cubic-bezier(.45,0,.2,1)' },
     y: { dy: 0, e: 'cubic-bezier(.45,0,.2,1)' },
-    grow: { s: 1, e: 'cubic-bezier(.45,0,.2,1)' },
     sx: { s: 0, e: 'cubic-bezier(.3,0,.2,1)' },
-    bow: { b: 0 },
     dim: { e: 'ease' },
   }
-  const UNITS = { dx: 'px', dy: 'px', b: 'px' }
+  const UNITS = { dx: 'px', dy: 'px' }
   const ROUTES = {
     shift: 'Divide by 10',
     'double-first': 'Double, then divide by 10',
@@ -133,40 +131,38 @@
       S.put('bg', S.wrap(`<rect class="${cls}" x="${n2(x)}" y="${n2(ry(row) - SIZE * 0.92)}" width="${len * PW - 4}" height="${n2(SIZE * 1.16)}" rx="12"/>`,
         [{ k: 'fade', t, d: 0.45 }]))
     }
-    const glow = (lo, hi, row, t0, t1) => {
+    const glow = (lo, hi, row, t0, t1, cls = 'qd-glow') => {
       const x = px(hi) - PW / 2 + 2
-      S.put('bg', S.tmp(S.wrap(`<rect class="qd-glow" x="${n2(x)}" y="${n2(ry(row) - SIZE * 0.92)}" width="${(hi - lo + 1) * PW - 4}" height="${n2(SIZE * 1.16)}" rx="12"/>`,
-        [{ k: 'fade', t: t0, d: 0.25 }]), t0, t1))
+      S.put('bg', S.tmp(S.wrap(`<rect class="${cls}" x="${n2(x)}" y="${n2(ry(row) - SIZE * 0.92)}" width="${(hi - lo + 1) * PW - 4}" height="${n2(SIZE * 1.16)}" rx="12"/>`,
+        [{ k: 'fade', t: t0, d: 0.22 }, { k: 'off', t: Math.max(t0 + 0.22, t1 - 0.24), d: 0.24, s1: 1, e: 'ease-out' }]), t0, t1 + 0.02))
     }
-    // Every digit slides one place right. The 0 crosses the ones line, fades and is struck out.
-    function shift(v, row, t) {
+    // Highlight the source row, show the row below aligned, then slide every digit one place right together.
+    function shift(v, row, t, label) {
       const ds = digits(v)
+      const tAppear = t + 0.05
+      const tShift = t + 0.45
+      glow(0, ds.length - 1, row, t - 0.25, tShift)
       ds.forEach((d, c) => {
-        const t0 = t + (ds.length - 1 - c) * 0.12
         const x1 = px(c - 1)
         const y1 = ry(row + 1)
-        const moves = [
-          { k: 'x', t: t0, d: 0.7, dx: px(c) - x1 },
-          { k: 'y', t: t0, d: 0.7, dy: ry(row) - y1 },
-          { k: 'on', t: t0 - 0.06, d: 0.1, s0: 1, e: 'linear' },
-        ]
-        if (c) return S.put('ink', S.wrap(txt(x1, y1, d, SIZE, 'qd-new'), moves))
-        S.put('ink', S.wrap(txt(x1, y1, d, SIZE, 'qd-drop'), [{ k: 'dim', t: t0 + 0.8, d: 0.45 }, ...moves]))
+        const slide = { k: 'x', t: tShift, d: 0.65, dx: px(c) - x1 }
+        const appear = { k: 'on', t: tAppear, d: 0.32 }
+        if (c) return S.put('ink', S.wrap(txt(x1, y1, d, SIZE, 'qd-new'), [slide, appear]))
+        S.put('ink', S.wrap(txt(x1, y1, d, SIZE, 'qd-drop'), [slide, { k: 'dim', t: tShift + 0.7, d: 0.4 }, appear]))
         const cy = mid(y1, SIZE)
-        S.put('ink', S.draw(`M${n2(x1 - 11)} ${n2(cy + 13)}L${n2(x1 + 11)} ${n2(cy - 13)}`, t0 + 0.9, 0.3, 'qd-strike'))
+        S.put('ink', S.draw(`M${n2(x1 - 11)} ${n2(cy + 13)}L${n2(x1 + 11)} ${n2(cy - 13)}`, tShift + 0.75, 0.3, 'qd-strike'))
       })
-      return t + (ds.length - 1) * 0.12 + 1.3
+      note(label, row + 1, tShift + 0.72)
+      return tShift + 1.15
     }
-    // Two copies of the number drift apart on the way down, then merge into the double.
-    function double(v, row, t) {
-      const inner = digits(v).map((d, c) => txt(px(c), ry(row + 1), d, SIZE, 'qd-ghost')).join('')
-      for (const side of [-1, 1])
-        S.put('fx', S.tmp(S.wrap(inner, [
-          { k: 'y', t, d: 0.62, dy: -RH },
-          { k: 'bow', t, d: 0.95, b: side * 14 },
-          { k: 'off', t: t + 0.8, d: 0.2, s1: 1 },
-        ]), t - 0.05, t + 1.02))
-      return number(2 * v, row + 1, 'qd-new', t + 0.86)
+    // Stage the source highlight, addition note, and destination highlight before revealing the double.
+    function double(v, row, t, label) {
+      const len = String(v).length
+      const nextLen = String(2 * v).length
+      glow(0, len - 1, row, t - 0.2, t + 0.65)
+      note(label, row + 1, t + 0.15)
+      glow(0, nextLen - 1, row + 1, t + 0.55, t + 1.35)
+      return number(2 * v, row + 1, 'qd-new', t + 0.6)
     }
 
     number(rows[0].v, 0, 'qd-digit')
@@ -174,22 +170,24 @@
     if (route === 'tens') {
       const q10 = answer / 10
       S.caption(`${a} is ${half} tens. Set the 0 aside to keep track of the tens.`, t)
-      glow(1, ncol - 1, 0, t, t + 1.2)
-      pill(0, 0, t + 0.15, 'qd-tag')
-      note(rows[0].note, 0, t + 0.3)
-      t += 1.4
+      glow(1, ncol - 1, 0, t, t + 1.15)
+      pill(0, 0, t + 0.25, 'qd-tag')
+      note(rows[0].note, 0, t + 0.35)
+      t += 1.35
       S.caption(`${half} ÷ ${b} = ${q10}, so ${half} tens ÷ ${b} = ${q10} tens.`, t)
       badge(rows[1].op, 1, t)
-      const inner = digits(half).map((d, c) => txt(px(c + 1), ry(1), d, SIZE, 'qd-ghost')).join('')
-      S.put('fx', S.tmp(S.wrap(inner, [{ k: 'y', t: t + 0.2, d: 0.6, dy: -RH }, { k: 'off', t: t + 0.7, d: 0.25 }]), t + 0.15, t + 0.97))
+      glow(1, ncol - 1, 0, t + 0.15, t + 0.8)
+      glow(1, String(q10).length, 1, t + 0.68, t + 1.4)
       digits(q10).forEach((d, c) =>
-        S.put('ink', S.pop(txt(px(c + 1), ry(1), d, SIZE, 'qd-new'), t + 0.78 + (String(q10).length - 1 - c) * 0.07)))
+        S.put('ink', S.pop(txt(px(c + 1), ry(1), d, SIZE, 'qd-new'), t + 0.72 + (String(q10).length - 1 - c) * 0.07)))
       note(rows[1].note, 1, t + 1)
       t += 1.7
       S.caption(`Bring the 0 back: ${q10} tens is ${answer}.`, t)
-      const zero = `<rect class="qd-tag" x="${n2(px(0) - PW / 2 + 2)}" y="${n2(ry(1) - SIZE * 0.92)}" width="${PW - 4}" height="${n2(SIZE * 1.16)}" rx="12"/>` +
-        txt(px(0), ry(1), 0, SIZE, 'qd-new')
-      S.put('ink', S.wrap(zero, [{ k: 'y', t, d: 0.7, dy: -RH }, { k: 'on', t: t - 0.06, d: 0.1, s0: 1, e: 'linear' }]))
+      glow(0, 0, 0, t, t + 0.65, 'qd-ring')
+      S.put('bg', S.tmp(S.wrap(
+        `<rect class="qd-tag" x="${n2(px(0) - PW / 2 + 2)}" y="${n2(ry(1) - SIZE * 0.92)}" width="${PW - 4}" height="${n2(SIZE * 1.16)}" rx="12"/>`,
+        [{ k: 'fade', t: t + 0.45, d: 0.25 }, { k: 'off', t: t + 0.95, d: 0.25, s1: 1, e: 'ease-out' }]), t + 0.45, t + 1.22))
+      S.put('ink', S.pop(txt(px(0), ry(1), 0, SIZE, 'qd-new'), t + 0.45))
       t += 1
     } else {
       for (let i = 1; i < rows.length; i++) {
@@ -200,8 +198,7 @@
           : `Double ${prev}: ${prev} + ${prev} = ${r.v}.`, t)
         else S.caption(`Divide ${prev} by 10: every digit moves one place right and the 0 drops off. ${prev} ÷ 10 = ${r.v}.`, t)
         badge(r.op, i, t)
-        const end = r.via === 'double' ? double(prev, i - 1, t + 0.3) : shift(prev, i - 1, t + 0.3)
-        note(r.note, i, end - 0.45)
+        const end = r.via === 'double' ? double(prev, i - 1, t + 0.3, r.note) : shift(prev, i - 1, t + 0.3, r.note)
         t = end + 0.35
       }
     }
@@ -285,22 +282,24 @@
       x += w + gap
       return c
     })
-    const flyFrom = (c, src, value, t0) =>
-      S.put('ink', S.wrap(txt(c, Y.sum, value, size, 'qd-new'), [
-        { k: 'x', t: t0, d: 0.65, dx: src - c },
-        { k: 'y', t: t0, d: 0.65, dy: mid(Y.q, 32) - mid(Y.sum, size) },
-        { k: 'grow', t: t0, d: 0.65, s: 32 / size },
-        { k: 'on', t: t0 - 0.06, d: 0.1, s0: 1, e: 'linear' },
-      ]))
-    flyFrom(at[0], cChunk, tens, t)
-    flyFrom(at[2], cRest, ones, t + 0.1)
-    for (const i of [1, 3]) S.put('ink', S.wrap(txt(at[i], Y.sum, tokens[i], size, 'qd-sign'), [{ k: 'fade', t: t + 0.5, d: 0.3 }]))
-    const tAns = t + 0.85
+    const glowAt = (cx, y, value, t0, t1) => {
+      const boxW = Math.max(String(value).length * 20 + 16, 42)
+      S.put('bg', S.tmp(S.wrap(
+        `<rect class="qd-glow" x="${n2(cx - boxW / 2)}" y="${n2(y - 32 * 0.92)}" width="${n2(boxW)}" height="${n2(32 * 1.16)}" rx="11"/>`,
+        [{ k: 'fade', t: t0, d: 0.22 }, { k: 'off', t: t1 - 0.24, d: 0.24, s1: 1, e: 'ease-out' }]), t0, t1 + 0.02))
+    }
+    glowAt(cChunk, Y.q, tens, t, t + 0.6)
+    S.put('ink', S.pop(txt(at[0], Y.sum, tens, size, 'qd-new'), t + 0.15))
+    S.put('ink', S.wrap(txt(at[1], Y.sum, tokens[1], size, 'qd-sign'), [{ k: 'fade', t: t + 0.38, d: 0.28 }]))
+    glowAt(cRest, Y.q, ones, t + 0.5, t + 1.1)
+    S.put('ink', S.pop(txt(at[2], Y.sum, ones, size, 'qd-new'), t + 0.65))
+    S.put('ink', S.wrap(txt(at[3], Y.sum, tokens[3], size, 'qd-sign'), [{ k: 'fade', t: t + 0.88, d: 0.28 }]))
+    const tAns = t + 1.05
     const w = widths[4] + 14
     S.put('bg', S.wrap(`<rect class="qd-pill" x="${n2(at[4] - w / 2)}" y="${n2(Y.sum - size * 0.9)}" width="${n2(w)}" height="${n2(size * 1.18)}" rx="11"/>`,
-      [{ k: 'fade', t: tAns + 0.3, d: 0.45 }]))
+      [{ k: 'fade', t: tAns + 0.25, d: 0.45 }]))
     S.put('ink', S.pop(txt(at[4], Y.sum, answer, size, 'qd-new'), tAns))
-    t = tAns + 0.8
+    t = tAns + 0.75
     return { width, height, finish: t }
   }
 
