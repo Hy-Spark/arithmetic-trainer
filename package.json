@@ -1,0 +1,11 @@
+{
+  "name": "arithmetic-trainer",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "check": "node scripts/checks.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.1"
+  }
+}

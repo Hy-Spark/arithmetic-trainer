@@ -1,6 +1,8 @@
 # Quickstudy
 
-Open **index.html** in Edge or Chrome. Everything runs locally, including the font and illustration. Keep the file in the same place and use the same browser profile. Local file storage can be specific to the file path. Private browsing, clearing site data or moving the folder can leave you without your history. Progress offers a JSON export for analysis. There is no sync or import.
+[Open Quickstudy](https://hy-spark.github.io/arithmetic-trainer/) in Edge or Chrome. The site saves your progress in the current browser profile. Private browsing or clearing site data can leave you without your history. **Progress** offers a JSON export for analysis. There is no sync or import.
+
+To use Quickstudy offline, open **index.html** from the project folder. Everything runs locally, including the font and illustration. The local file keeps a separate history from the hosted site. Use the same browser profile and keep the folder in place because storage can depend on the file path.
 
 ## Learning path
 
@@ -29,13 +31,14 @@ Open **index.html** in Edge or Chrome. Everything runs locally, including the fo
 
 ## Development
 
-No build step. Run `node --test` for arithmetic, curriculum and scheduling tests. For browser tests, install Microsoft Edge and make `playwright-core` available to Node. Run these from the project folder in PowerShell. Each check uses a temporary browser profile.
+No build step. Install Node.js 26 and Microsoft Edge, then run these commands from the project folder.
 
-```powershell
-foreach ($check in Get-ChildItem checks/*.cjs) {
-  node $check.FullName
-  if ($LASTEXITCODE -ne 0) { throw $check.Name }
-}
+```sh
+npm ci
+npm test
+npm run check
 ```
+
+`npm test` covers arithmetic, curriculum and scheduling. `npm run check` runs the browser checks one at a time with temporary Edge profiles and stops at the first failure.
 
 `checks/timing.cjs` verifies where each lesson step stops, including paused frames and reduced motion. `checks/motion.cjs` samples frames for overlapping digits. `checks/diagrams.cjs` checks every larger multiplication and division problem for clipping at a 320px viewport.
