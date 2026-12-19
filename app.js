@@ -74,34 +74,17 @@ function activate() {
     home()
   }
 }
-// Another tab took over. A set still running here ends unsaved, and says so.
+// Another tab is active. This one waits and takes over when that tab closes.
+// Changes made while this tab was still starting are dropped.
 function deactivate() {
-  let note = ''
-  if (run) {
-    clearTimeout(helpTimer)
-    clearInterval(timer)
-    run = null
-    note =
-      'The set in this tab ended without saving when another tab took over.'
-    Navigation.reset('home')
-    home()
-  }
+  dirty = false
   document.body.classList.add('inactive')
   elsewhere.innerHTML = `<h1>Quickstudy is open in another tab</h1>
-    <p>Only one tab saves progress at a time.</p><p id="handover" role="status">${note}</p>
-    ${button('use-here', 'Use here', 'primary')}`
+    <p>Only one tab saves progress at a time. Close the other tab to continue here.</p>`
 }
-const note = (text) => (elsewhere.querySelector('#handover').textContent = text)
 // All an inactive tab may do. Back and Forward change nothing there.
 const allowed = (go) =>
-  Tabs.active !== false || ['use-here', 'reload', 'export'].includes(go)
-// Why this tab can't hand over now, if it can't.
-function busy() {
-  if (run || (study?.stage === 2 && study.results.length % 3))
-    return 'Finish or end the set in the other tab first, then choose Use here again.'
-  if (unsaved)
-    return 'The other tab has progress it couldn’t save. Export it there first.'
-}
+  Tabs.active !== false || ['reload', 'export'].includes(go)
 const icon = (d, size = 20) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`
 const arrow = icon('M4 12h16m-7-7 7 7-7 7')
@@ -627,10 +610,6 @@ function act(action) {
       if (state.history[arg]) report(state.history[arg])
       else progress()
       break
-    case 'use-here':
-      note('Switching…')
-      Tabs.claim()
-      break
     case 'reload':
       location.reload()
       break
@@ -797,9 +776,4 @@ observeMotion(main)
 soundIcon()
 status()
 home()
-Tabs.start({
-  activate,
-  deactivate,
-  busy,
-  refused: note,
-})
+Tabs.start({ activate, deactivate })

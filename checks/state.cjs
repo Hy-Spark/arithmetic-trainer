@@ -130,101 +130,58 @@ async function focus(browser) {
   await c.close()
 }
 
-// One active tab per origin, handover, refusal mid-set and takeover on close.
+// One active tab per origin. Others wait, never write, and take over when it
+// closes, reading what it saved. A set in the active tab is never interrupted.
 async function tabs(browser, url) {
   const c = await context(browser)
   const a = await open(c, url)
   assert.equal(await a.active(), true)
   const b = await open(c, url)
+  const d = await open(c, url)
   await inactive(b)
+  await inactive(d)
+  assert.equal(await b.locator('[data-go="use-here"]').count(), 0)
   await tryWrites(b)
-  // A writes after B read, so B must read again when it takes over.
+  // A keeps working, including a full set, while B and D wait.
   await a.go('sound')
   assert.equal(JSON.parse(await a.raw()).sound, true)
-  await tryWrites(b)
-  await b.go('use-here')
-  await active(b)
-  await inactive(a)
-  assert.equal(await b.evaluate(() => state.sound), true)
-  assert.equal(await b.locator('.sound').getAttribute('title'), 'Mute sound')
-  await tryWrites(a)
-  await b.go('sound')
-  assert.equal(JSON.parse(await b.raw()).sound, false)
-  await tryWrites(a)
-
-  // Mid-set, the active tab refuses and keeps its set.
-  await b.go('mixed')
-  await b.solve(2)
-  const stored = await b.raw()
-  await a.go('use-here')
-  await a
-    .locator('#handover', { hasText: 'Finish or end the set' })
-    .waitFor()
-  assert.equal(await a.active(), false)
-  assert.equal(await b.active(), true)
-  await b.solve(10)
-  await b.locator('.sheet').waitFor()
-  const saved = JSON.parse(await b.raw())
-  assert.notEqual(JSON.stringify(saved), stored)
+  await a.go('mixed')
+  await a.solve(12)
+  await a.locator('.sheet').waitFor()
+  const saved = JSON.parse(await a.raw())
   assert.equal(saved.history.length, 1)
   assert.equal(saved.version, 2)
-
-  // Closing the active tab hands over to the waiting one, which reads again.
-  await b.close()
-  await active(a)
-  assert.equal(await a.evaluate(() => state.history.length), 1)
-  await a.locator('.cards').waitFor()
-  await a.go('sound')
-  assert.equal(JSON.parse(await a.raw()).sound, true)
-  assert.deepEqual([...a.errors, ...b.errors], [])
-  await c.close()
-}
-
-// An active tab that never answers keeps the lock: no steal, no second writer.
-async function silent(browser, url) {
-  const c = await context(browser, () => {
-    if (location.search === '?mute')
-      Object.defineProperty(BroadcastChannel.prototype, 'onmessage', {
-        set() {},
-      })
-  })
-  const a = await open(c, url + '?mute')
-  assert.equal(await a.active(), true)
-  const b = await open(c, url)
-  await inactive(b)
-  await b.go('use-here')
-  await b
-    .locator('#handover', { hasText: 'isn’t responding' })
-    .waitFor({ timeout: 5000 })
-  assert.equal(await a.active(), true)
-  assert.equal(await b.active(), false)
   await tryWrites(b)
-  // A keeps saving; B takes over, reading A's data, only once A closes.
-  await a.go('sound')
-  assert.equal(JSON.parse(await a.raw()).sound, true)
+  await tryWrites(d)
+  assert.equal(await a.active(), true)
+  // Closing A hands over to exactly one waiting tab, which reads again.
   await a.close()
+  await b.waitForFunction(() => Tabs.active === true)
   await active(b)
+  assert.equal(await d.active(), false)
+  assert.equal(await b.evaluate(() => state.history.length), 1)
   assert.equal(await b.evaluate(() => state.sound), true)
-  assert.deepEqual([...a.errors, ...b.errors], [])
+  assert.equal(await b.locator('.sound').getAttribute('title'), 'Mute sound')
+  await tryWrites(d)
+  await b.go('sound')
+  assert.equal(JSON.parse(await b.raw()).sound, false)
+  await b.close()
+  await active(d)
+  assert.equal(await d.evaluate(() => state.sound), false)
+  assert.deepEqual([...a.errors, ...b.errors, ...d.errors], [])
   await c.close()
 }
 
-// Without Web Locks, tabs still find each other over BroadcastChannel.
+// Without Web Locks every tab is active.
 async function fallback(browser) {
   const c = await context(browser, () =>
     Object.defineProperty(Navigator.prototype, 'locks', { get: () => undefined }),
   )
   const a = await open(c, httpsUrl)
   assert.equal(await a.evaluate(() => navigator.locks), undefined)
-  assert.equal(await a.active(), true)
-  const b = await open(c, httpsUrl)
-  await inactive(b)
-  await tryWrites(b)
-  await b.go('use-here')
-  await active(b)
-  await inactive(a)
-  await b.close()
   await active(a)
+  await a.go('sound')
+  assert.equal(JSON.parse(await a.raw()).sound, true)
   assert.deepEqual(a.errors, [])
   await c.close()
 }
@@ -319,13 +276,11 @@ async function versions(browser) {
     await focus(browser)
     await tabs(browser, fileUrl)
     await tabs(browser, httpsUrl)
-    await silent(browser, fileUrl)
-    await silent(browser, httpsUrl)
     await fallback(browser)
     await quota(browser)
     await versions(browser)
     console.log(
-      'Focus keeps place, one active tab on file:// and https, handover, refusal mid-set, no steal from a silent tab, takeover on close, lock fallback, full storage and versions passed.',
+      'Focus keeps place, one active tab on file:// and https, waiting tabs never write, takeover on close, no-locks fallback, full storage and versions passed.',
     )
   } finally {
     await browser.close()
