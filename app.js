@@ -6,33 +6,101 @@ const examples = ['47 + 38', '83 − 49', '7 × 48', '336 ÷ 7']
 const main = document.querySelector('main')
 const sound = document.querySelector('.sound')
 const warning = document.querySelector('#warning')
-const storage = 'quickstudy.1'
-let state = { history: [], reviews: {}, sound: false }
+const elsewhere = document.querySelector('#elsewhere')
+let state = Store.migrate(null).state
+// stored: the text this tab last read or wrote. newer: data from a later
+// release, never written back. unsaved: the last write failed. dirty: a
+// change made before this tab knew it was the active one.
+let stored = null
 let canSave = true
+let newer, unsaved, dirty
 try {
-  state = JSON.parse(localStorage.getItem(storage)) || state
-  // Old sets stored the lesson's position, which changed for subtraction.
-  for (const r of state.history) {
-    if (r.focus !== 'subtract-bridge' || r.method == null || r.methodKey)
-      continue
-    if (r.method === 3) {
-      r.method = 0
-      r.methodKey = Course.levelKey(r.focus, 0)
-    } else delete r.method
-  }
+  stored = localStorage.getItem(Store.name)
+  ;({ state, newer } = Store.parse(stored))
 } catch {
   canSave = false
-  warning.textContent =
-    'Local history unavailable. This session will stay in memory.'
 }
+function status() {
+  warning.innerHTML = !canSave
+    ? 'Local history unavailable. This session will stay in memory.'
+    : newer
+      ? 'A newer version of Quickstudy saved this progress. ' +
+        button('reload', 'Reload to use the latest version', 'link')
+      : unsaved
+        ? (Store.full(unsaved)
+            ? 'Browser storage is full, so new progress is only in this tab. '
+            : 'Couldn’t save locally. ') +
+          button('export', 'Export data', 'link')
+        : ''
+}
+// Only the active tab writes. A failed write is retried on the next save.
 function save() {
-  if (!canSave) return
+  if (!canSave || newer) return
+  if (Tabs.active === null) dirty = true
+  if (!Tabs.active) return
   try {
-    localStorage.setItem(storage, JSON.stringify(state))
-  } catch {
-    warning.textContent =
-      'Couldn’t save locally. Export your progress before closing.'
+    stored = Store.save(localStorage, state)
+    unsaved = null
+  } catch (e) {
+    unsaved = e
   }
+  status()
+}
+// Adopt the stored record if something else changed it. Unsaved progress
+// here is kept unless this tab is taking over.
+function sync(force) {
+  if (!canSave || (unsaved && !force)) return false
+  try {
+    const raw = localStorage.getItem(Store.name)
+    if (raw === stored) return false
+    ;({ state, newer } = Store.parse(raw))
+    stored = raw
+  } catch {
+    canSave = false
+  }
+  unsaved = null
+  soundIcon()
+  status()
+  return true
+}
+function activate() {
+  const changed = sync(true)
+  if (dirty && !changed) save()
+  dirty = false
+  document.body.classList.remove('inactive')
+  elsewhere.replaceChildren()
+  if (changed) {
+    Navigation.reset('home')
+    home()
+  }
+}
+// Another tab took over. A set still running here ends unsaved, and says so.
+function deactivate() {
+  let note = ''
+  if (run) {
+    clearTimeout(helpTimer)
+    clearInterval(timer)
+    run = null
+    note =
+      'The set in this tab ended without saving when another tab took over.'
+    Navigation.reset('home')
+    home()
+  }
+  document.body.classList.add('inactive')
+  elsewhere.innerHTML = `<h1>Quickstudy is open in another tab</h1>
+    <p>Only one tab saves progress at a time.</p><p id="handover" role="status">${note}</p>
+    ${button('use-here', 'Use here', 'primary')}`
+}
+const note = (text) => (elsewhere.querySelector('#handover').textContent = text)
+// All an inactive tab may do. Back and Forward change nothing there.
+const allowed = (go) =>
+  Tabs.active !== false || ['use-here', 'reload', 'export'].includes(go)
+// Why this tab can't hand over now, if it can't.
+function busy() {
+  if (run || (study?.stage === 2 && study.results.length % 3))
+    return 'Finish or end the set in the other tab first, then choose Use here again.'
+  if (unsaved)
+    return 'The other tab has progress it couldn’t save. Export it there first.'
 }
 const icon = (d, size = 20) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`
@@ -60,7 +128,7 @@ const scores = () =>
     .map((r) => r.score)
 const button = (go, label, cls = '') =>
   `<button class="${cls}" data-go="${go}">${label}</button>`
-let run, timer, audio, currentPage
+let run, timer, audio, currentPage, shownDay
 function soundIcon() {
   sound.innerHTML = icon(
     'M3 9v6h4l5 4V5L7 9H3Z ' +
@@ -83,6 +151,7 @@ function beep() {
 }
 function page(html, name = 'train') {
   currentPage = name
+  shownDay = day()
   document.body.classList.toggle('playing', name === 'play')
   const tab = ['path', 'progress'].includes(name)
     ? name
@@ -289,13 +358,7 @@ function comparison(r) {
   }
   return `<div class="insight"><b>Previous set · ${gap} day${gap === 1 ? '' : 's'} ago</b><br>${stats(prev)}</div>`
 }
-// Older sprints classified differences of exactly 100 as matching columns.
-// Keep recorded results intact while using today's method for the walkthrough.
-function solutionItem(item) {
-  return item?.family === 'subtract-place' && item.a > 100 && item.b < 100
-    ? { ...item, family: 'subtract-bridge' }
-    : item
-}
+const solutionItem = Store.current
 function breakdown(r) {
   const session = state.history.indexOf(r)
   const rows = r.items.map((original, index) => {
@@ -467,6 +530,7 @@ function progress() {
 }
 function act(action) {
   const [go, arg, index, session, item] = action.split(':')
+  if (!allowed(go)) return
   switch (go) {
     case 'back':
       Navigation.goBack()
@@ -534,8 +598,9 @@ function act(action) {
       start('practice', arg, null, Number(index))
       break
     case 'drill': {
-      const item = solutionItem(state.history[arg].items[index])
-      start('practice', item.family, item)
+      const item = solutionItem(state.history[arg]?.items[index])
+      if (item) start('practice', item.family, item)
+      else progress()
       break
     }
     case 'sprint':
@@ -559,7 +624,15 @@ function act(action) {
       Navigation.goBack()
       break
     case 'report':
-      report(state.history[Number(arg)])
+      if (state.history[arg]) report(state.history[arg])
+      else progress()
+      break
+    case 'use-here':
+      note('Switching…')
+      Tabs.claim()
+      break
+    case 'reload':
+      location.reload()
       break
     case 'export': {
       const a = document.createElement('a')
@@ -602,6 +675,7 @@ main.addEventListener(
 )
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-go]')
+  if (!allowed(b?.dataset.go)) return
   if (b && ['replay', 'next-step'].includes(b.dataset.go)) {
     const box = b.closest('.motion')
     showPart(
@@ -620,7 +694,7 @@ document.addEventListener('click', (e) => {
     document.querySelector('#answer').focus()
 })
 document.addEventListener('keydown', (e) => {
-  if (e.repeat) return
+  if (e.repeat || Tabs.active === false) return
   if (
     e.key === 'ArrowRight' &&
     !e.altKey &&
@@ -664,10 +738,33 @@ window.addEventListener('focus', () => {
   if (run) {
     document.querySelector('#answer').focus()
     armHelp()
-  } else if (currentPage === 'home') home()
-  else if (currentPage === 'path') pathPage()
-  else if (currentPage === 'progress') progress()
+  } else if (Tabs.active && (sync() || shownDay !== day())) refresh()
 })
+// Find the same control after a redraw: by action, id or tag, then position.
+function locate(el) {
+  if (!el || el === main || !main.contains(el)) return null
+  const sel = el.dataset.go
+    ? `[data-go="${CSS.escape(el.dataset.go)}"]`
+    : el.id
+      ? '#' + CSS.escape(el.id)
+      : el.tagName.toLowerCase()
+  return { sel, n: [...main.querySelectorAll(sel)].indexOf(el) }
+}
+// Redraw a summary page in place, keeping scroll, open sections and focus.
+function refresh() {
+  const draw = { home, path: pathPage, progress }[currentPage]
+  if (!draw) return
+  const y = scrollY
+  const open = [...main.querySelectorAll('details')].map((d) => d.open)
+  const at = locate(document.activeElement)
+  draw()
+  main.querySelectorAll('details').forEach((d, i) => (d.open = !!open[i]))
+  if (at) {
+    const all = main.querySelectorAll(at.sel)
+    ;(all[at.n] ?? all[0])?.focus({ preventScroll: true })
+  }
+  window.scrollTo(0, y)
+}
 let helpTimer
 function practiceSolution(p) {
   if (recallOnly(p.family)) return recallAnimation(p)
@@ -698,4 +795,11 @@ main.addEventListener('change', (e) => {
 })
 observeMotion(main)
 soundIcon()
+status()
 home()
+Tabs.start({
+  activate,
+  deactivate,
+  busy,
+  refused: note,
+})

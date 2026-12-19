@@ -191,8 +191,7 @@
   function problemFromPair({ op, values }, first, second) {
     const [a, b, answer] = values(first, second);
     const problem = { a, b, op, answer };
-    const method = methods[op].find((candidate) => !candidate.matches || candidate.matches(problem));
-    return { ...problem, family: method.id };
+    return { ...problem, family: classify(problem) };
   }
 
   const practiceByFamily = new Map(families.map(({ id }) => [id, []]));
@@ -222,6 +221,11 @@
     return methodById.get(problem.family).explain(problem);
   }
 
+  // Today's family for a problem, which may differ from an older record's.
+  function classify(problem) {
+    return methods[problem.op]?.find((m) => !m.matches || m.matches(problem))?.id;
+  }
+
   function key({ a, b, op }) {
     if (op === "+" || op === "×") return `${Math.min(a, b)}${op}${Math.max(a, b)}`;
     return `${a}${op}${b}`;
@@ -233,5 +237,5 @@
     return pool.map((p) => ({ ...p }));
   }
 
-  globalThis.MathKit = { families, random, hint, key, problems, trainable };
+  globalThis.MathKit = { families, random, hint, key, problems, trainable, classify };
 })();

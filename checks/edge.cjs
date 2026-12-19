@@ -236,6 +236,10 @@ const { chromium } = require('playwright-core'),
       await page.locator('.skill-open').first().waitFor()
       await click('back')
     }
+    assert.ok(!process.exitCode, 'Page errors above')
+    console.log(
+      'Recall hints, review dates, sprint persistence, sprint follow-ups and practice solutions passed.',
+    )
   } finally {
     await b.close()
   }

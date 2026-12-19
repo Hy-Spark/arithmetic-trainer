@@ -515,6 +515,17 @@ summary small {
   padding: 12px;
   text-align: center;
 }
+#warning .link {
+  padding: 0 0 0 6px;
+}
+#elsewhere:not(:empty) {
+  padding-top: 48px;
+}
+.inactive main,
+.inactive nav,
+.inactive .sound {
+  display: none;
+}
 @media (max-width: 950px) {
   .hero:before {
     background-size: 46% auto;

@@ -72,9 +72,9 @@ const Navigation = (() => {
     if (index) history.back()
     else home()
   }
-  function reset() {
+  function reset(action = 'progress') {
     session++
-    pages.splice(0, pages.length, { action: 'progress' })
+    pages.splice(0, pages.length, { action })
     index = 0
     history.replaceState(marker(), '')
   }

@@ -4,6 +4,8 @@
 
 To use Quickstudy offline, open **index.html** from the project folder. Everything runs locally, including the font and illustration. The local file keeps a separate history from the hosted site. Use the same browser profile and keep the folder in place because storage can depend on the file path.
 
+Quickstudy saves from one tab at a time. Other tabs show **Quickstudy is open in another tab** until you choose **Use here** or close the active tab. The active tab keeps an unfinished set and refuses to hand over until you finish or end it. A tab opened before this change can't take part, so close old Quickstudy tabs after an update. If the browser runs out of storage, a banner offers an export and the app tries again on each save. Nothing is deleted to make room.
+
 ## Learning path
 
 **Train** opens at your first unfinished step. **Path** shows all 13 skills across foundations, addition and subtraction, multiplication, and division. Select a skill name to start practice immediately. Each method has its own worked example and practice set. Choose a method to learn it or practice just that method. Use the back arrow or Esc to return to your place. You can work ahead. The path uses saved lesson checks and focused sets, including existing results where available.
@@ -39,6 +41,8 @@ npm test
 npm run check
 ```
 
-`npm test` covers arithmetic, curriculum and scheduling. `npm run check` runs the browser checks one at a time with temporary Edge profiles and stops at the first failure.
+`npm test` covers arithmetic, curriculum, scheduling and the saved format. `npm run check` runs the browser checks one at a time with temporary Edge profiles and stops at the first failure.
 
 `checks/timing.cjs` verifies where each lesson step stops, including paused frames and reduced motion. `checks/motion.cjs` samples frames for overlapping digits. `checks/diagrams.cjs` checks every larger multiplication and division problem for clipping at a 320px viewport.
+
+Progress lives in one `localStorage` record, `quickstudy.1`. `store.js` holds its format version and the list of migrations. Data without a version is version 1. Data from a newer version is shown but never written back. `tabs.js` elects the tab that writes with the Web Locks API and falls back to a BroadcastChannel where locks are missing. `checks/state.cjs` covers both on file:// and https, plus focus, full storage and versions.

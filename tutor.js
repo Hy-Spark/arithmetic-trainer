@@ -225,7 +225,7 @@ function startCheck() {
   if (study.results.length) {
     const { id, index } = study
     study = {
-      ...Lessons.build(id, index, levelResult(id, index).seen),
+      ...Lessons.build(id, index, levelResult(id, index)?.seen ?? []),
       results: [],
     }
   }
